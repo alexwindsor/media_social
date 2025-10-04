@@ -1,0 +1,20 @@
+<?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+class ShoutFactory extends Factory
+{
+
+    public function definition(): array
+    {
+        return [
+            'user_id' => rand(1, 20),
+            'private' => rand(0, 1),
+            'text' => $this->faker->paragraphs(rand(1, 3), true),
+        ];
+    }
+
+}
