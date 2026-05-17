@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('user_id');
             $table->foreignId('friend_user_id');
             $table->boolean('accepted');
-            $table->timestamps();
+            $table->timestamp('created_at')->useCurrent();
         });
 
         DB::statement("

@@ -16,7 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id');
             $table->boolean('private');
             $table->string('text', 2000);
-            $table->timestamps();
+            $table->unsignedInteger('saves_count')->default(0);
+            $table->timestamp('created_at')->useCurrent();
         });
     }
 

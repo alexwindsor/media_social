@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\UserPreference;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
@@ -13,24 +14,149 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
+    // for main profile page
+    public function show(string $username) {
+        // if user is looking at their own profile
+        if (auth()->user() && $username === auth()->user()->username) {
+            $user_extra = User::getUserFieldsByUsername($username, ['user_profiles.text']);
 
-    public function index() {
+            $user = [
+                'id' => auth()->id(),
+                'username' => $username,
+                'email' => auth()->user()->email,
+                'text' => $user_extra['text'],
+                'created_at' => auth()->user()->created_at
+            ];
 
-        return Inertia::render('Users', [
-            'users' => User::withRelationshipsFor()
+            $friendsFollowersAndFollowing = User::getUserFriendsFollowersAndFollowing(auth()->id(), true, true, true);
+        }
+
+        else {
+            // get the privacy preferences of the user whose page we are looking at
+            $user_data = User::getUserFieldsByUsername($username, [
+                'users.id',
+                'users.created_at',
+                'user_preferences.show_email',
+                'user_preferences.show_profile',
+                'user_preferences.show_friends',
+                'user_preferences.show_followers',
+                'user_preferences.show_following',
+            ]);
+
+            // can't find user, so redirect to shouts
+            if (! $user_data) return redirect()->route('shouts');
+
+            // see if they are blocked or friends
+            $relationships = User::getUserRelationships($user_data['id']);
+
+            // redirect to general shouts page if user is blocked
+            if ($relationships->blocked) return redirect()->route('shouts');
+
+            $fields = ['users.created_at'];
+
+            $show_friends = false;
+
+            // work out what data to get according to their privacy settings and whether they are a friend
+            if (($user_data->show_email === 1 && $relationships->friends) || $user_data->show_email === 2) $fields[] = 'users.email';
+            if (($user_data->show_profile === 0 && $relationships->friends) || $user_data->show_profile === 1) $fields[] = 'user_profiles.text';
+            if (($user_data->show_friends === 1 && $relationships->friends) || $user_data->show_friends === 2) $show_friends = true;
+
+            $user_extra = User::getUserFieldsByUsername($username, [...$fields]);
+
+            $user = [
+                'id' => $user_data['id'],
+                'username' => $username,
+                'email' => $user_extra['email'] ?? null,
+                'text' => $user_extra['text'] ?? null,
+                'created_at' => $user_extra['created_at']
+            ];
+
+            // get a list of the user's friends, followers and people they are following
+            $friendsFollowersAndFollowing = User::getUserFriendsFollowersAndFollowing(
+                $user['id'],
+                $show_friends,
+                $user_data->show_followers === 1,
+                $user_data->show_following === 1
+            );
+
+            // echo "<pre>";
+            // echo "</pre>";
+
+        }
+
+
+
+
+        // dd($friendsFollowersAndFollowing);
+
+        unset($user_data);
+
+        // split the data between six arrays before sending it to the view
+        $friends = $friend_requests_received = $friend_requests_sent = $followers = $following = $blocked = [];
+
+
+        foreach ($friendsFollowersAndFollowing as $connection) {
+            switch ($connection->order_type) {
+                case 1 :
+                    unset($connection->order_type, $connection->is_friends);
+                    $friends[] = $connection;
+                    break;
+                case 2 :
+                    unset($connection->order_type);
+                    $friend_requests_sent[] = $connection;
+                    break;
+                case 3 :
+                    unset($connection->order_type);
+                    $friend_requests_received[] = $connection;
+                    break;
+                case 4 :
+                    unset($connection->order_type);
+                    $followers[] = $connection;
+                    break;
+                case 5 :
+                    unset($connection->order_type);
+                    $following[] = $connection;
+                    break;
+                case 6 :
+                    unset($connection->order_type);
+                    $blocked[] = $connection;
+                    break;
+            }
+        }
+
+        unset($friends['order_type']);
+
+        return Inertia::render('Profile', [
+            'user' => $user,
+            'relationships' => $relationships ?? null,
+            'friends' => $friends,
+            'friend_requests_received' => $friend_requests_received,
+            'friend_requests_sent' => $friend_requests_sent,
+            'followers' => $followers,
+            'following' => $following,
+            'blocked' => $blocked,
         ]);
     }
 
-    public function refreshIndex() {
-        return User::withRelationshipsFor();
+    // for the edit profile page
+    public function edit() {
+
+        return Inertia::render('Auth/EditProfile', [
+            'user' => User::getUserFieldsByUsername(
+                auth()->user()->username, [
+                    'user_profiles.text',
+                    'user_preferences.shouts_privacy_default',
+                    'user_preferences.show_email',
+                    'user_preferences.show_profile',
+                    'user_preferences.show_friends',
+                    'user_preferences.show_followers',
+                    'user_preferences.show_following',
+                    'user_preferences.show_saves',
+                ])
+        ]);
     }
 
-
-    // public function show() {
-    //     return Inertia::render('Profile', [
-    //     ]);
-    // }
-
+    // api to save a newly registered user
     public function store() {
 
         $fields = request()->validate([
@@ -46,6 +172,16 @@ class UserController extends Controller
             'password' => Hash::make($fields['password']),
         ]);
 
+        UserPreference::create([
+            'user_id' => $user->id,
+            'shouts_privacy_default' => 0,
+            'show_email' => 0,
+            'show_profile' => 0,
+            'show_friends' => 1,
+            'show_followers' => 1,
+            'show_following' => 1,
+        ]);
+
         event(new Registered($user));
 
         auth()->login($user);
@@ -54,6 +190,7 @@ class UserController extends Controller
     }
 
 
+    // user can login with either username or email address
     public function login() {
 
         $attributes = request()->validate([
@@ -82,10 +219,12 @@ class UserController extends Controller
         return redirect('/');
     }
 
-
+    // update user fields
     public function update() {
 
         // validate
+        // - they need to supply a password if they are going to change the username or email address
+        // - they need to supply password, new_password and new_password_confirmation if they are going to change their password
         $fields = request()->validate([
             'username' => ['required', 'string', 'min:3', 'max:32', Rule::unique('users')->ignore(auth()->user()->id), new NoAtSymbolRule],
             'email' => ['required', 'email', 'min:6', 'max:96', Rule::unique('users')->ignore(auth()->user()->id)],

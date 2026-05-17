@@ -18,9 +18,7 @@ Route::get('/login', function () {
 Route::post('/login', [UserController::class, 'login'])->middleware('guest');
 
 Route::get('/logout', function () {
-    return Inertia::render('Auth/Logout', [
-        'user' => auth()->user()
-    ]);
+    return Inertia::render('Auth/Logout');
 })->middleware('auth')->name('logout');
 
 Route::post('/logout', [UserController::class, 'logout'])->middleware('auth');
@@ -68,13 +66,11 @@ Route::post('/reset-password/', [ResetPasswordController::class, 'updatePassword
 
 
 // edit profile
-Route::get('/edit_profile', function () {
-    return Inertia::render('Auth/EditProfile', [
-        'user' => auth()->user()
-    ]);
-})->middleware('auth')->name('edit_profile');
+Route::get('/edit_profile', [UserController::class, 'edit'])
+    ->middleware('auth')->name('edit_profile');
 
-Route::put('/update_profile', [UserController::class, 'update'])->middleware('auth');
+Route::put('/update_profile', [UserController::class, 'update'])
+    ->middleware('auth');
 
 
 // delete account

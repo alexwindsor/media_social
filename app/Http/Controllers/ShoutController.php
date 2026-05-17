@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 use App\Models\Shout;
 use App\Models\User;
+use App\Models\Friend;
+use App\Models\Block;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -10,41 +12,92 @@ use Inertia\Inertia;
 
 class ShoutController extends Controller
 {
-
-    public function index()
+    // all public shouts if not logged in
+    public function index(): \Inertia\Response
     {
+        return Inertia::render('Shouts', [
+            'shouts' => Inertia::scroll(Shout::getShouts()->paginate(10))
+        ]);
+    }
 
-        $shouts = Shout::getShouts()->paginate(10);
+    // feed - shouts from friends and people being followed
+    public function feed(): \Inertia\Response
+    {
+        return Inertia::render('Shouts', [
+            'shouts' => Inertia::scroll(Shout::getShoutsFeed()->paginate(10)),
+            'feed' => true
+        ]);
+    }
 
-        // dd($shouts);
+    public function getUsers() {
 
-        // return Inertia::render('Shouts', [
-        //     // 'shouts' => Shout::getShouts()->get()
-        //     'shouts' => Shout::getShouts()->paginate()
-        // ]);
-
-        return inertia()->render('Articles', [
-            'shouts' => Inertia::merge(fn () => $shouts->items()),
-            'shouts_pagination' => $shouts->toArray()
+        $field = request()->validate([
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer', 'distinct']
         ]);
 
+        return User::getShoutsUserData($field['user_ids'])->keyBy('id');
+    }
 
+    // shouts from a particular user
+    public function show(string $username): \Inertia\Response|\Illuminate\Http\RedirectResponse
+    {
+        $user = User::where('username', $username)
+            ->first(['id', 'username']);
+
+        if (! $user) return redirect()->route('shouts');
+
+        $authId = auth()->id();
+        $private = 0;
+
+        // Own page
+        if ($authId === $user->id) {
+            $private = 1;
+        }
+        elseif ($authId) {
+
+            if (Friend::isFriendsWith($user->id)) {
+                $private = 1;
+            }
+            elseif (Block::isBlocked($user->id)) {
+                return redirect()->route('shouts');
+            }
+        }
+
+        return Inertia::render('Shouts', [
+            'user' => $user,
+            'shouts' => Inertia::scroll(
+                Shout::getShoutsByUser($user, $authId, $private)
+                    ->latest()
+                    ->paginate(10)
+            )
+        ]);
     }
 
 
-    public function show($username): \Inertia\Response
-    {
 
-        $user = User::where('username', $username)->first();
+    public function savedShouts(string $username) {
 
-        return Inertia::render('UserShouts', [
-            'user' => $user,
-            'shouts' => Shout::select('shouts.id', 'shouts.user_id', 'users.username', 'shouts.private', 'shouts.text', 'shouts.created_at')
-                ->join('users', 'shouts.user_id', '=', 'users.id')
-                ->where('user_id', $user->id)
-                ->latest()
-                ->get()
+        // first check to see that this user's shouts should be shown to the logged in user
+
+        $user_data = User::getUserFieldsByUsername($username, [
+            'users.id',
+            'users.created_at',
+            'user_preferences.show_email',
+            'user_preferences.show_profile',
+            'user_preferences.show_friends',
+            'user_preferences.show_followers',
+            'user_preferences.show_following',
         ]);
+
+
+
+        if (! $user) abort(404);
+
+        $authId = auth()->id();
+
+
+
     }
 
 
@@ -57,7 +110,7 @@ class ShoutController extends Controller
         ]);
 
         $shout = Shout::create([
-            'user_id' => auth()->user()->id,
+            'user_id' => auth()->id(),
             'private' => $fields['private_shout'],
             'text' => $fields['shout_text'],
         ]);
@@ -66,28 +119,14 @@ class ShoutController extends Controller
 
     }
 
-
-
-
-
-
-
     public function destroy() {
 
+        $field = request()->validate(['shout_id' => ['required', 'integer']]);
 
-
-        $fields = request()->validate([
-            'id' => ['required', 'integer'],
-            'user_id' => ['required', 'integer'],
-        ]);
-
-        if ($fields['user_id'] !== auth()->user()->id) abort(401);
-
-        Shout::destroy($fields['id']);
-
-
+        Shout::whereKey($field['shout_id'])
+            ->where('user_id', auth()->id())
+            ->delete();
     }
-
 
 
 

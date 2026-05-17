@@ -11,12 +11,12 @@ use App\Models\Block;
 class BlockController extends Controller
 {
 
-    public function create(): bool
+    public function create(): void
     {
-
         $fields = request()->validate(['blocked_user_id' => ['required', 'integer']]);
 
-        if ($fields['blocked_user_id'] === auth()->id()) return false;
+        // check that they are not trying to block themselves
+        if ($fields['blocked_user_id'] === auth()->id()) abort(403);
 
         // try to block them
         try {
@@ -43,18 +43,16 @@ class BlockController extends Controller
                 })
                 ->delete();
 
-            return true;
         }
         catch (QueryException $e) {
-            // follows row already exists (db constraint violation), so we return failed
-            if ($e->getCode() == 23000) return false;
-            else throw $e; // Re-throw other database errors
+            // if it fails for reason other than they are already blocked, get the error
+            if ($e->getCode() != 23000) throw $e;
+            else abort(403);
         }
     }
 
     public function destroy(): bool
     {
-
         $fields = request()->validate(['blocked_user_id' => ['required', 'integer']]);
 
         return Block::where('user_id', auth()->id())

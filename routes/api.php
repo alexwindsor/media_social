@@ -1,17 +1,16 @@
 <?php
 
+use App\Http\Controllers\UserPreferenceController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\ShoutController;
+use App\Http\Controllers\SaveController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\FriendController;
 use App\Http\Controllers\BlockController;
 
 Route::middleware(['auth:sanctum'])->group(function () {
 
-
-    // users
-    Route::get('/user/refreshindex', [UserController::class, 'refreshIndex']);
 
     // user relationships
     // friends
@@ -42,14 +41,22 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // shouts
     Route::post('/shout', [ShoutController::class, 'store'])
         ->middleware('auth', 'verified');
-
     Route::delete('/shout', [ShoutController::class, 'destroy'])
         ->middleware('auth', 'verified');
-
-    Route::delete('/shout', [ShoutController::class, 'destroy'])
+    Route::post('/shout/save', [SaveController::class, 'store'])
+        ->middleware('auth', 'verified');
+    Route::post('/shout/unsave', [SaveController::class, 'destroy'])
         ->middleware('auth', 'verified');
 
-
-
+    // user profile and preferences
+    Route::put('/update_profile_text', [UserProfileController::class, 'update'])
+        ->middleware('auth', 'verified');
+    Route::put('/update_user_preferences/{preference}', [UserPreferenceController::class, 'update'])
+        ->middleware('auth', 'verified');
+    Route::post('/get_user_preferences', [UserPreferenceController::class, 'show'])
+        ->middleware('auth', 'verified');
 
 });
+
+// shouts
+Route::post('/shouts/users', [ShoutController::class, 'getUsers']);

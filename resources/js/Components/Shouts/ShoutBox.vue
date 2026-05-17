@@ -1,14 +1,18 @@
 <script setup>
 
-import { ref } from "vue"
+import { ref } from 'vue'
 import { usePage } from '@inertiajs/vue3'
-import axios from "axios";
+import axios from 'axios'
 
-const page = usePage()
-const auth = page.props.auth
+const auth = usePage().props.auth
 
 const shout_text = ref('')
-const private_shout = ref(false)
+const private_shout = ref(null)
+
+axios.post('get_user_preferences', {'preferences': ['user_preferences.shouts_privacy_default']}).then((response) => {
+    private_shout.value = response.data.shouts_privacy_default !== 1
+})
+
 
 const emit = defineEmits(['addShout'])
 
@@ -35,9 +39,7 @@ function submit() {
 </script>
 
 <template>
-
     <div>
-
         <textarea class="block border border-black rounded p-1 m-1" v-model="shout_text" />
 
         <label class="block">
@@ -48,7 +50,5 @@ function submit() {
         <button class="block border border-black rounded p-1 m-1" @click="submit">
             Shout !
         </button>
-
     </div>
-
 </template>

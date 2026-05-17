@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\auth;
+namespace Tests\Feature\Auth;
 
 use App\Notifications\CustomResetPassword;
 use Illuminate\Auth\Notifications\ResetPassword;

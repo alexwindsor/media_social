@@ -146,5 +146,51 @@ class RoutesTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_feed_page_when_logged_in(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/');
+        $response->assertStatus(200);
+
+        $user->destroy($user->id);
+    }
+
+    public function test_user_profile_page_can_be_reached_whether_logged_in_or_not(): void
+    {
+        $user = User::factory()->create(['username' => 'alex']);
+
+        $response = $this->get('/user/alex');
+        $response->assertStatus(200);
+
+        $response = $this->actingAs($user)->get('/user/alex');
+        $response->assertStatus(200);
+
+        $user->destroy($user->id);
+    }
+
+
+    public function test_user_shouts_page_can_be_reached_whether_logged_in_or_not(): void
+    {
+        $user = User::factory()->create(['username' => 'alex']);
+
+        $response = $this->get('/user/alex/shouts');
+        $response->assertStatus(200);
+
+        $response = $this->actingAs($user)->get('/user/alex');
+        $response->assertStatus(200);
+
+        $user->destroy($user->id);
+    }
+
+    /*
+
+    shouts
+
+
+
+    */
+
+
 
 }

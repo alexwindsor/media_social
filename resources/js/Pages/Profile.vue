@@ -1,31 +1,70 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
-import Layout from '@/Pages/Layout.vue'
+
+import { Head, Link } from '@inertiajs/vue3'
+import Layout from '@/Components/Layout.vue'
+import UserNavigation from '@/Components/UserNavigation.vue'
+import User from '@/Components/User.vue'
 import { usePage } from '@inertiajs/vue3'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime.js'
 
-const page = usePage()
-const auth = page.props.auth
+import { useUserStore } from '@/Stores/User.js'
+import { useProfileStore } from '@/Stores/Profile.js'
+
+dayjs.extend(relativeTime)
+
+const auth = usePage().props.auth
+
+const profileStore = useProfileStore()
+const userStore = useUserStore()
 
 
-defineProps({
-    friends: {
+const props = defineProps({
+    user: {
         type: Object,
         required: true
     },
-    following: {
+    relationships: {
         type: Object,
+        nullable: true
+    },
+    friends: {
+        type: Array,
+        required: true
+    },
+    friend_requests_received: {
+        type: Array,
+        required: true
+    },
+    friend_requests_sent: {
+        type: Array,
         required: true
     },
     followers: {
-        type: Object,
+        type: Array,
         required: true
     },
-    // blocked: {
-    //     type: Object,
-    //     required: true
-    // },
-
+    following: {
+        type: Array,
+        required: true
+    },
+    blocked: {
+        type: Array,
+        required: true
+    },
 })
+
+userStore.user = props.user
+userStore.own_page = props.user.id === auth?.user?.id
+profileStore.relationships = props.relationships
+profileStore.friends = props.friends
+profileStore.friend_requests_received = props.friend_requests_received
+profileStore.friend_requests_sent = props.friend_requests_sent
+profileStore.followers = props.followers
+profileStore.following = props.following
+profileStore.blocked = props.blocked
+
+userStore.populateUserRelationshipData()
 
 </script>
 
@@ -35,66 +74,169 @@ defineProps({
 
     <Layout title="mediaSocial | Profile">
 
-        <div class="text-xl">
-            These are your friends:
+        <UserNavigation :user="user" />
+
+            <br><br>
+            user: {{ userStore.user }}<br>
+            relationships: {{ userStore.relationships }}<br>
+            friends: {{ profileStore.friends }}<br>
+            friend_requests_received: {{ profileStore.friend_requests_received }}<br>
+            friend_requests_sent: {{ profileStore.friend_requests_sent }}<br>
+            followers: {{ profileStore.followers }}<br>
+            following: {{ profileStore.following }}<br>
+            blocked: {{ profileStore.blocked }}
+            <br><br>
+
+
+        <div
+            v-if="! userStore.own_page"
+            class="my-3 text-lg border border-black rounded p-1 w-1/3 bg-blue-300"
+        >
+            <User
+                :user="userStore.user"
+                :no_link="true"
+                @unfriend="profileStore.unfriend(userStore.user.id)"
+                @approve-friend-request="profileStore.approveFriendRequest(userStore.user.id, userStore.user.username, $event)"
+                @cancel-friend-request="profileStore.cancelFriendRequest(userStore.user.id, userStore.user.username, $event)"
+                @send-friend-request="profileStore.sendFriendRequest(userStore.user.id, userStore.user.username, userStore.user.follower, userStore.user.following)"
+                @follow="profileStore.follow(userStore.user.id, userStore.user.username, userStore.user.relationship)"
+                @unfollow="profileStore.unfollow(userStore.user.id)"
+                @block="profileStore.block(userStore.user.id, userStore.user.username)"
+                @blocked="profileStore.block(userStore.user.id, userStore.user.username, true)"
+            />
         </div>
 
-        <div>
+        <div>{{ user.id === auth.user?.id ? 'You have ' : user.username + ' has ' }} been a member for {{ dayjs(user.created_at).toNow(true) }}</div>
 
+        <div v-if="user.email" class="mb-6 mt-2">{{ user.email }}</div>
+
+
+        <!--
+
+                    @approve-friend-request="profileStore.approveFriendRequest(friend.id, friend.username, $event)"
+        -->
+
+        <!-- Friends list -->
+        <div v-if="profileStore.friends.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            {{ user.id === auth.user?.id ? 'Your' : user.username + '\'s' }} friends:
+            <div v-for="friend in profileStore.friends" class="text-base">
+                <User
+                    v-if="friend.relationship !== 'blocked'"
+                    :user="friend"
+                    @unfriend="profileStore.unfriend(friend.id)"
+                    @approve-friend-request="profileStore.approveFriendRequest(friend.id, friend.username, $event)"
+                    @cancel-friend-request="profileStore.cancelFriendRequest(friend.id, friend.username, $event)"
+                    @send-friend-request="profileStore.sendFriendRequest(friend.id, friend.username, friend.follower, friend.following)"
+                    @follow="profileStore.follow(friend.id, friend.username, friend.relationship)"
+                    @unfollow="profileStore.unfollow(friend.id)"
+                    @block="profileStore.block(friend.id, friend.username)"
+                    @blocked="profileStore.block(friend.id, friend.username, true)"
+                />
+            </div>
+        </div>
+
+        <!-- Friend requests received - only for people looking at their own profile -->
+        <div v-if="profileStore.friend_requests_received.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            Friend requests received:
+            <div v-for="friend_request_received in profileStore.friend_requests_received" class="text-base">
+                <User
+                    v-if="friend_request_received.relationship !== 'blocked'"
+                    :user="friend_request_received"
+                    @approve-friend-request="profileStore.approveFriendRequest(friend_request_received.id, friend_request_received.username, $event)"
+                    @follow="profileStore.follow(friend_request_received.id, friend_request_received.username, friend_request_received.relationship)"
+                    @unfollow="profileStore.unfollow(friend_request_received.id)"
+                    @block="profileStore.block(friend_request_received.id, friend_request_received.username)"
+                    @blocked="profileStore.block(friend_request_received.id, friend_request_received.username, true)"
+                />
+            </div>
+        </div>
+
+        <!-- Friend requests sent - only for people looking at their own profile -->
+        <div v-if="profileStore.friend_requests_sent.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            Friend requests you have sent:
+            <div v-for="friend_request_sent in profileStore.friend_requests_sent" class="text-base">
+                <User
+                    v-if="friend_request_sent.relationship !== 'blocked'"
+                    :user="friend_request_sent"
+                    @cancel-friend-request="profileStore.cancelFriendRequest(friend_request_sent.id, friend_request_sent.username, $event)"
+                    @follow="profileStore.follow(friend_request_sent.id, friend_request_sent.username, friend_request_sent.relationship)"
+                    @unfollow="profileStore.unfollow(friend_request_sent.id)"
+                    @block="profileStore.block(friend_request_sent.id, friend_request_sent.username)"
+                    @blocked="profileStore.block(friend_request_sent.id, friend_request_sent.username, true)"
+                />
+            </div>
+        </div>
+
+        <!-- Followers -->
+        <div v-if="profileStore.followers.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            People following {{ user.id === auth.user?.id ? 'you' : user.username }}:
+            <div v-for="follower in profileStore.followers" class="text-base">
+                <User
+                    v-if="follower.relationship !== 'blocked'"
+                    :user="follower"
+                    @unfriend="profileStore.unfriend(follower.id)"
+                    @send-friend-request="profileStore.sendFriendRequest(follower.id, follower.username, follower.follower, follower.following)"
+                    @approve-friend-request="profileStore.approveFriendRequest(follower.id, follower.username, $event)"
+                    @cancel-friend-request="profileStore.cancelFriendRequest(follower.id, follower.username, $event)"
+                    @follow="profileStore.follow(follower.id, follower.username, follower.relationship)"
+                    @unfollow="profileStore.unfollow(follower.id)"
+                    @block="profileStore.block(follower.id, follower.username)"
+                    @blocked="profileStore.block(follower.id, follower.username, true)"
+                />
+            </div>
+        </div>
+
+        <!-- Following -->
+        <div v-if="profileStore.following.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            People {{ user.id === auth.user?.id ? 'you are' : user.username + ' is' }} following:
+            <div v-for="follows in profileStore.following" class="text-base">
+                <User
+                    v-if="follows.relationship !== 'blocked'"
+                    :user="follows"
+                    @unfriend="profileStore.unfriend(follows.id)"
+                    @send-friend-request="profileStore.sendFriendRequest(follows.id, follows.username, follows.follower, follows.following)"
+                    @approve-friend-request="profileStore.approveFriendRequest(follows.id, follows.username, $event)"
+                    @cancel-friend-request="profileStore.cancelFriendRequest(follows.id, follows.username, $event)"
+                    @follow="profileStore.follow(follows.id, follows.username, follows.relationship)"
+                    @unfollow="profileStore.unfollow(follows.id)"
+                    @block="profileStore.block(follows.id, follows.username)"
+                    @blocked="profileStore.block(follows.id, follows.username, true)"
+                />
+            </div>
+        </div>
+
+        <!-- blocked will be empty unless the user is looking at their own profile -->
+        <div v-if="profileStore.blocked.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+            People you have blocked:
+            <div v-for="block in profileStore.blocked" class="text-base">
+                <User
+                    :user="block"
+                    :no_link="true"
+                    @unblock="profileStore.blocked = profileStore.blocked.filter(item => item.id !== block.id)"
+                    @blocked="profileStore.blocked = profileStore.blocked.filter(item => item.id !== block.id)"
+                />
+            </div>
         </div>
 
 
-        <div class="text-xl">
-            These are who you are following:
+        <!-- Profile text -->
+        <div
+            v-linkify:options="{ target: '_blank' }"
+            v-if="user.text"
+            id="profile_text"
+            class="whitespace-pre-wrap m-8 bg-gray-500 text-white p-2 rounded w-fit"
+        >
+            {{ user.text }}
         </div>
-
-        <div>
-
-        </div>
-
-
-        <div class="text-xl">
-            These are the people following you:
-        </div>
-
-        <div>
-
-        </div>
-
-
-        <div class="text-xl">
-            These are people waiting for you to accept their friend request:
-        </div>
-
-        <div>
-
-        </div>
-
-
-        <div class="text-xl">
-            These are people you are waiting for to accept your friend request:
-        </div>
-
-        <div>
-
-        </div>
-
-
-        <div class="text-xl">
-            These are people that you have blocked:
-        </div>
-
-        <div>
-
-        </div>
-
-
-
-
-
-
     </Layout>
 
 
 
 </template>
+
+<style scoped>
+#profile_text :deep(a) {
+    text-decoration: underline;
+    color: blue;
+}
+</style>

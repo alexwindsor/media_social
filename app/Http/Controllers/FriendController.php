@@ -3,23 +3,23 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
+use App\Services\CheckIfBlockedService;
 use App\Models\Friend;
 use App\Models\Follow;
-use App\Models\Block;
 
 class FriendController extends Controller
 {
 
-    public function sendFriendRequest(): bool
+    public function sendFriendRequest(CheckIfBlockedService $checkIfBlockedService): void
     {
 
         $fields = request()->validate(['friend_user_id' => ['required', 'integer']]);
 
-        if ($fields['friend_user_id'] === auth()->id()) return false;
+        // check that they are not sending a friend request to themselves
+        if ($fields['friend_user_id'] === auth()->id()) abort(403);
 
         // check that they are not blocked
-        if ($this->isBlocked($fields['friend_user_id'])) return false;
+        $checkIfBlockedService->isBlocked($fields['friend_user_id']);
 
         // try to make a friend request
         try {
@@ -28,25 +28,53 @@ class FriendController extends Controller
                 'friend_user_id' => $fields['friend_user_id'],
                 'accepted' => false
             ]);
-
-            return true;
         }
         catch (QueryException $e) {
-            // friends row already exists (db constraint violation), so we return failed
-            if ($e->getCode() == 23000) return false;
-            else throw $e; // Re-throw other database errors
+            // throw error for any reason other that friends row already exists
+            if ($e->getCode() != 23000) throw $e;
+            // else dd($e->getCode());
         }
-
-
 
     }
 
-    public function unFriend(): bool
+    public function approveFriendRequest(CheckIfBlockedService $checkIfBlockedService): bool
+    {
+        $fields = request()->validate(['friend_user_id' => ['required', 'integer']]);
+
+        // check that they are not blocked
+        $checkIfBlockedService->isBlocked($fields['friend_user_id']);
+
+        // $friend_created = Friend::where('user_id', $fields['friend_user_id'])
+        //     ->where('friend_user_id', auth()->id())
+        //     ->update(['accepted' => true]);
+
+        $query = Friend::where('user_id', $fields['friend_user_id'])
+            ->where('friend_user_id', auth()->id());
+
+        $friend_created = (int) $query->exists();
+
+        $query->update(['accepted' => true]);
+
+        // delete any 'follows' row
+        Follow::where(function ($query) use ($fields)  {
+            $query->where('user_id', $fields['friend_user_id'])->where('following_user_id', auth()->id());
+        })
+            ->orWhere(function ($query) use ($fields) {
+                $query->where('user_id', auth()->id())->where('following_user_id', $fields['friend_user_id']);
+            })
+            ->delete();
+
+        return $friend_created;
+    }
+
+    public function unFriend(CheckIfBlockedService $checkIfBlockedService): void
     {
 
         $fields = request()->validate(['friend_user_id' => ['required', 'integer']]);
 
-        return Friend::where(function ($query) use ($fields)  {
+        $checkIfBlockedService->isBlocked($fields['friend_user_id']);
+
+        Friend::where(function ($query) use ($fields)  {
             $query->where('user_id', auth()->id())->where('friend_user_id', $fields['friend_user_id']);
         })
             ->orWhere(function ($query) use ($fields) {
@@ -55,60 +83,29 @@ class FriendController extends Controller
             ->delete();
     }
 
-
-    public function approveFriendRequest(): bool
+    public function cancelFriendRequest(CheckIfBlockedService $checkIfBlockedService): int | null
     {
-
         $fields = request()->validate(['friend_user_id' => ['required', 'integer']]);
 
-        // check that they are not blocked
-        // if ($this->isBlocked($fields['friend_user_id'])) return false;
+        $checkIfBlockedService->isBlocked($fields['friend_user_id']);
 
-        $friend_result =  Friend::where('user_id', $fields['friend_user_id'])
-            ->where('friend_user_id', auth()->id())
-            ->where('accepted', false)
-            ->update(['accepted' => true]);
-
-        // delete any 'follows' row
-        Follow::where(function ($query) use ($fields)  {
-            $query->where('user_id', $fields['friend_user_id'])->where('following_user_id', auth()->id());
-        })
-            ->orWhere(function ($query) use ($fields) {
-                $query->where('user_id', $fields['friend_user_id'])->where('following_user_id', auth()->id());
-            })
-            ->delete();
-
-        return $friend_result;
-
-    }
-
-
-    public function cancelFriendRequest(): bool
-    {
-
-        $fields = request()->validate(['friend_user_id' => ['required', 'integer']]);
-
-        return Friend::where('user_id', auth()->id())
+        // first check if there is a row in friends and whether it is accepted
+        $accepted = Friend::where('user_id', auth()->id())
             ->where('friend_user_id', $fields['friend_user_id'])
+            ->value('accepted');
+
+        // too late to cancel friend request because friend request already accepted
+        if ($accepted === 1) return -1;
+
+        // friend request already cancelled
+        if ($accepted === null) return null;
+
+        Friend::where('user_id', auth()->id())
+            ->where('friend_user_id', $fields['friend_user_id'])
+            ->where('accepted', 0)
             ->delete();
+
+        return null;
     }
-
-
-
-    private function isBlocked($friend_user_id): bool
-    {
-        // check that there are no block rows
-        return (bool)Block::where(function ($query) use ($friend_user_id)  {
-            $query->where('user_id', auth()->id())->where('blocked_user_id', $friend_user_id);
-        })
-            ->orWhere(function ($query) use ($friend_user_id) {
-                $query->where('user_id', $friend_user_id)->where('blocked_user_id', auth()->id());
-            })
-            ->value('id');
-    }
-
-
-
-
 
 }

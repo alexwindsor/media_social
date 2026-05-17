@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Notifications\CustomResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,8 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable;
+
+    public $timestamps = false;
 
     protected $fillable = [
         'username',
@@ -33,22 +37,43 @@ class User extends Authenticatable implements MustVerifyEmail
 
 
 
+    private static array $user_fields = [
+        'users.id',
+        'users.username',
+        'users.email',
+        'users.created_at',
+        'user_profiles.text',
+        'user_preferences.shouts_privacy_default',
+        'user_preferences.show_email',
+        'user_preferences.show_profile',
+        'user_preferences.show_friends',
+        'user_preferences.show_followers',
+        'user_preferences.show_following',
+        'user_preferences.show_saves',
+    ];
+
     public function sendPasswordResetNotification($token): void
     {
         // Instead of using the default ResetPassword notification, send your own mailable or notification
         $this->notify(new CustomResetPassword($token));
     }
 
+
+    // Relationships
     public function shouts(): HasMany
     {
         return $this->hasMany(Shout::class);
+    }
+
+    public function saves(): HasMany
+    {
+        return $this->hasMany(Save::class);
     }
 
     public function follows(): HasMany
     {
         return $this->hasMany(Follow::class);
     }
-
 
     public function friends(): HasMany
     {
@@ -60,131 +85,374 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Block::class);
     }
 
+    public function userProfile(): HasOne
+    {
+        return $this->hasOne(UserProfile::class);
+    }
 
-    public function scopeWithRelationshipsFor($query) {
+    public function userPreference(): HasOne
+    {
+        return $this->hasOne(UserPreference::class);
+    }
 
-        $auth_user_id = auth()->id();
 
-        $users = DB::table(DB::raw("(
-        -- Friends
-    SELECT 
-        u.id AS id, u.username AS name, CAST(f.friend_user_id AS UNSIGNED) AS friend_user_id, CAST(f.accepted AS UNSIGNED) AS accepted, CAST(NULL AS UNSIGNED) AS follow_user_id, CAST(NULL AS UNSIGNED) AS following_user_id, CAST(NULL AS UNSIGNED) AS blocked_user_id, 1 AS sort_order
-    FROM friends f
-    JOIN users u ON u.id = 
-    CASE 
-        WHEN f.user_id = $auth_user_id THEN f.friend_user_id
-        ELSE f.user_id
-    END
-    LEFT JOIN follows fol ON 1=0
-    LEFT JOIN blocks b ON 1=0
-    WHERE (f.user_id = $auth_user_id OR f.friend_user_id = $auth_user_id)
-    AND f.accepted = 1
-    UNION
-        -- Friend request pending acceptance from logged in user
-    SELECT 
-        u.id AS user_id,  u.username AS name, CAST(f.friend_user_id AS UNSIGNED) AS friend_user_id, CAST(f.accepted AS UNSIGNED) AS accepted, CAST(fol.user_id AS UNSIGNED) AS follow_user_id, CAST(fol.following_user_id AS UNSIGNED) AS following_user_id, CAST(NULL AS UNSIGNED) AS blocked_user_id, 2 AS sort_order
-    FROM friends f
-    JOIN users u ON u.id = f.user_id
-    LEFT JOIN follows fol ON 1=0
-    LEFT JOIN blocks b ON 1=0
-    WHERE f.friend_user_id = $auth_user_id AND f.accepted = 0
-    UNION
-        -- Friend request sent by logged in user
-    SELECT 
-        u.id AS user_id,  u.username AS name, CAST(f.friend_user_id AS UNSIGNED) AS friend_user_id, CAST(f.accepted AS UNSIGNED) AS accepted, CAST(fol.user_id AS UNSIGNED) AS follow_user_id, CAST(fol.following_user_id AS UNSIGNED) AS following_user_id, CAST(NULL AS UNSIGNED) AS blocked_user_id, 3 AS sort_order
-    FROM friends f
-    JOIN users u ON u.id = f.friend_user_id
-    LEFT JOIN follows fol ON 1=0
-    LEFT JOIN blocks b ON 1=0
-    WHERE f.user_id = $auth_user_id AND f.accepted = 0
-    UNION
-        -- Following
-    SELECT 
-        u.id AS user_id, u.username AS name, CAST(NULL AS UNSIGNED) AS friend_user_id, CAST(NULL AS UNSIGNED) AS accepted, CAST(fol.user_id AS UNSIGNED) AS follow_user_id, CAST(fol.following_user_id AS UNSIGNED) AS following_user_id, CAST(NULL AS UNSIGNED) AS blocked_user_id, 4 AS sort_order
-    FROM follows fol
-    JOIN users u ON u.id = fol.following_user_id
-    WHERE fol.user_id = $auth_user_id AND u.id != $auth_user_id
-    UNION
-        -- Followers
-    SELECT 
-        u.id AS user_id, u.username AS name, CAST(NULL AS UNSIGNED) AS friend_user_id, CAST(NULL AS UNSIGNED) AS accepted, CAST(fol.user_id AS UNSIGNED) AS follow_user_id, CAST(fol.following_user_id AS UNSIGNED) AS following_user_id, CAST(NULL AS UNSIGNED) AS blocked_user_id, 5 AS sort_order
-    FROM follows fol
-    JOIN users u ON u.id = fol.user_id
-    WHERE fol.following_user_id = $auth_user_id
-    UNION
-        -- Blocked
-    SELECT 
-        u.id AS user_id, u.username AS name, CAST(NULL AS UNSIGNED) AS friend_user_id, CAST(NULL AS UNSIGNED) AS accepted, CAST(NULL AS UNSIGNED) AS follow_user_id, CAST(NULL AS UNSIGNED) AS following_user_id, CAST(b.blocked_user_id AS UNSIGNED) AS blocked_user_id, 6 AS sort_order
-    FROM blocks b
-    JOIN users u ON u.id = b.blocked_user_id
-    WHERE b.user_id = $auth_user_id
-) as combined"))
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
 
-        // dd($users);
+    // compare the logged in user with another user to see if they are friends, blocked or neither
+    protected static function getUserRelationships($user_id) : object | bool
+    {
 
-        $friends = [];
-        $friend_acceptance_pending = [];
-        $friend_request_sent = [];
-        $following = [];
-        $followers = [];
-        $blocked = [];
-
-        foreach($users as $key => $user) {
-
-            if (! $user->friend_user_id) {
-                unset($user->friend_user_id);
-                unset($user->accepted);
-            }
-            if (! $user->follow_user_id) unset($user->follow_user_id);
-            if (! $user->following_user_id) unset($user->following_user_id);
-            if (! $user->blocked_user_id) unset($user->blocked_user_id);
-
-            $sort_order = $user->sort_order;
-            unset($user->sort_order);
-
-            switch ($sort_order) {
-                case 1:
-                    $friends[] = $user;
-                    break;
-                case 2:
-                    $friend_acceptance_pending[] = $user;
-                    break;
-                case 3:
-                    $friend_request_sent[] = $user;
-                    break;
-                case 4:
-                    $following[] = $user;
-                    break;
-                case 5:
-                    $followers[] = $user;
-                    break;
-                case 6:
-                    $blocked[] = $user;
-                    break;
-            }
-
-            unset($users[$key]);
+        if (!auth()->check()) {
+            return (object) [
+                'friends' => 0,
+                'friend_request_sent' => 0,
+                'friend_request_received' => 0,
+                'follower' => 0,
+                'following' => 0,
+                'blocked' => 0,
+            ];
         }
 
+        // no need to check if the people to compare are the same
+        if (auth()->id() === $user_id) return false;
 
-        return [
-            'friends' => $friends,
-            'friend_acceptance_pending' => $friend_acceptance_pending,
-            'friend_request_sent' => $friend_request_sent,
-            'following' => $following,
-            'followers' => $followers,
-            'blocked' => $blocked,
-            ];
+        return DB::selectOne('
+            SELECT
+                (SELECT COUNT(*) 
+                 FROM friends 
+                 WHERE ((user_id = ' . auth()->id() . ' AND friend_user_id = ' . $user_id . ')
+                     OR (user_id = ' . $user_id . ' AND friend_user_id = ' . auth()->id() . '))
+                   AND accepted = 1
+                ) AS friends,
+                (SELECT COUNT(*) 
+                 FROM friends 
+                 WHERE user_id = ' . auth()->id() . ' 
+                   AND friend_user_id = ' . $user_id . '
+                   AND accepted = 0
+                ) AS friend_request_sent,
+                (SELECT COUNT(*) 
+                 FROM friends 
+                 WHERE user_id = ' . $user_id . ' 
+                   AND friend_user_id = ' . auth()->id() . '
+                   AND accepted = 0
+                ) AS friend_request_received,
+                (SELECT COUNT(*) 
+                 FROM follows
+                 WHERE user_id = ' . $user_id . '
+                   AND following_user_id = ' . auth()->id() . '
+                ) AS follower,
+                (SELECT COUNT(*) 
+                 FROM follows
+                 WHERE user_id = ' . auth()->id() . '
+                   AND following_user_id = ' . $user_id . '
+                ) AS following,
+                (SELECT COUNT(*) 
+                 FROM blocks
+                 WHERE ((user_id = ' . auth()->id() . ' AND blocked_user_id = ' . $user_id . ')
+                     OR (user_id = ' . $user_id . ' AND blocked_user_id = ' . auth()->id() . '))
+                ) AS blocked
+        ');
+    }
+
+    // get a list of all the friends, followers and users following a particular user
+    public static function getUserFriendsFollowersAndFollowing(int $user_id, bool $friends, bool $followers, bool $following): \Illuminate\Support\Collection
+    {
+        $queries = [];
+
+        /*      Order types:
+            1   friends
+            2   friend request sent
+            3   friend request received
+            4   followers
+            5   following
+            6   blocked by user
+        */
+
+        // Friends
+        if ($friends) {
+            $query = DB::table('users')
+                ->select(
+                    'users.id', 'users.username',
+                    DB::raw('1 as order_type'))
+                ->join('friends', function ($join) {
+                    $join->on('friends.user_id', '=', 'users.id')
+                        ->orOn('friends.friend_user_id', '=', 'users.id');
+                })
+                ->where('friends.accepted', 1)
+                ->where(function ($q) use ($user_id) {
+                    $q->where('friends.user_id', $user_id)
+                        ->orWhere('friends.friend_user_id', $user_id);
+                })
+                ->where('users.id', '<>', $user_id)
+                ->orderBy('users.username');
+
+            $queries[] = self::addQueriesForWhenUserIsNotOneself($user_id, $query);
+        }
+
+        // Friend requests sent (if they are looking at their own profile page)
+        if ($user_id === auth()->id()) {
+            $queries[] = DB::table('users')
+                ->select(
+                    'users.id', 'users.username',
+                    DB::raw('2 as order_type'))
+                ->join('friends', function ($join) {
+                    $join->on('friends.user_id', '=', 'users.id')
+                        ->orOn('friends.friend_user_id', '=', 'users.id');
+                })
+                ->where('friends.user_id', $user_id)
+                ->where('friends.accepted', 0)
+                ->where('users.id', '<>', $user_id)
+                ->orderBy('users.username');
+        }
+
+        // Friend requests received (if they are looking at their own profile page)
+        if ($user_id === auth()->id()) {
+            $queries[] = DB::table('users')
+                ->select(
+                    'users.id', 'users.username',
+                    DB::raw('3 as order_type'))
+                ->join('friends', function ($join) {
+                    $join->on('friends.user_id', '=', 'users.id')
+                        ->orOn('friends.friend_user_id', '=', 'users.id');
+                })
+                ->where('friends.friend_user_id', $user_id)
+                ->where('friends.accepted', 0)
+                ->where('users.id', '<>', $user_id)
+                ->orderBy('users.username');
+        }
+
+        // Followers (users who follow the $user_id)
+        if ($followers) {
+            $query = DB::table('follows')
+                ->select('users.id', 'users.username', DB::raw('4 as order_type'))
+                ->join('users', 'follows.user_id', '=', 'users.id')
+                ->where('follows.following_user_id', $user_id)
+                ->orderBy('users.username');
+
+            $queries[] = self::addQueriesForWhenUserIsNotOneself($user_id, $query);
+        }
+
+        // Following (users that the $user_id is follow)
+        if ($following) {
+            $query = DB::table('follows')
+                ->select('users.id', 'users.username', DB::raw('5 as order_type'))
+                ->join('users', 'follows.following_user_id', '=', 'users.id')
+                ->where('follows.user_id', $user_id)
+                ->orderBy('users.username');
+
+            $queries[] = self::addQueriesForWhenUserIsNotOneself($user_id, $query);
+        }
+
+        // Users that the user has blocked
+        // if they are looking at their own profile page
+        if ($user_id === auth()->id()) {
+            $query = DB::table('blocks')
+                ->select('users.id', 'users.username', DB::raw('6 as order_type'))
+                ->join('users', 'blocks.blocked_user_id', '=', 'users.id')
+                ->where('blocks.user_id', $user_id)
+                ->orderBy('users.username');
+
+            $queries[] = self::addQueriesForWhenUserIsNotOneself($user_id, $query);
+        }
+
+        // Combine queries
+        if (empty($queries)) {
+            return collect(); // Return empty collection if no options selected
+        }
+
+        $union = array_shift($queries); // take first query
+
+        foreach ($queries as $query) {
+            $union->union($query);
+        }
+
+        return DB::table(DB::raw("({$union->toSql()}) as combined"))
+            ->mergeBindings($union)
+            ->orderBy('order_type')
+            ->orderBy('username')
+            ->get();
+    }
+
+
+    private static function addQueriesForWhenUserIsNotOneself(int $user_id, $query) {
+        // if we are not looking at our own profile, we need to know if each of the users returned is a friend, following or follower
+        if ($user_id !== auth()->id() && auth()->id()) {
+            $query->addSelect(DB::raw("
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM friends
+                        WHERE friends.accepted = 1
+                        AND (
+                            (friends.user_id = " . auth()->id() . " AND friends.friend_user_id = users.id)
+                            OR
+                            (friends.friend_user_id = " . auth()->id() . " AND friends.user_id = users.id)
+                        )
+                    )
+                    THEN 'friend'
+
+                    WHEN EXISTS (
+                        SELECT 1 FROM friends
+                        WHERE friends.accepted = 0
+                        AND (
+                            (friends.user_id = " . auth()->id() . " AND friends.friend_user_id = users.id)
+                        )
+                    )
+                    THEN 'friend_request_sent'
+            
+                    WHEN EXISTS (
+                        SELECT 1 FROM friends
+                        WHERE friends.accepted = 0
+                        AND (
+                            (friends.user_id = users.id AND friends.friend_user_id = " . auth()->id() . ")
+                        )
+                    )
+                    THEN 'friend_request_received'
+            
+                    ELSE 'none'
+                END AS relationship
+            "));
+
+            $query->addSelect(DB::raw("
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM follows
+                        WHERE follows.following_user_id = " . auth()->id() . "
+                        AND follows.user_id = users.id
+                    )
+                    THEN TRUE
+                    ELSE FALSE
+                END AS follower
+            "));
+
+            $query->addSelect(DB::raw("
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM follows
+                        WHERE follows.following_user_id = users.id
+                        AND follows.user_id = " . auth()->id() . "
+                    )
+                    THEN TRUE
+                    ELSE FALSE
+                END AS following
+            "));
+
+            // if we are not looking at our own profile we also need to filter out blocked users
+            $query->whereNotExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('blocks')
+                    ->where(function ($block) {
+                        $block->where(function ($cond) {
+                            $cond->where('blocks.user_id', auth()->id())
+                                ->whereColumn('blocks.blocked_user_id', 'users.id');
+                        })
+                            ->orWhere(function ($cond) {
+                                $cond->where('blocks.blocked_user_id', auth()->id())
+                                    ->whereColumn('blocks.user_id', 'users.id');
+                            });
+                    });
+            });
+        }
+
+        return $query;
+    }
+
+
+
+    // get user fields by username
+    public static function getUserFieldsByUsername(string $username, array $fields)
+    {
+
+        if (! count($fields)) return false;
+
+        // check that there are no incorrect field names in the array
+        foreach($fields as $field) {
+            if (! in_array($field, self::$user_fields)) return false;
+        }
+
+        $query = User::query();
+
+        if (in_array('user_profiles.text', $fields)) {
+            $query->leftJoin('user_profiles', 'user_profiles.user_id', '=', 'users.id');
+        }
+        if (preg_grep('/^user_preferences./', $fields)) {
+            $query->leftJoin('user_preferences', 'user_preferences.user_id', '=', 'users.id');
+        }
+
+        $query->select($fields);
+
+        return $query->where('users.username', $username)->first();
 
     }
 
 
 
+    // get list of relationship / following / follower data for an array of userIds
+    public static function getShoutsUserData(array $user_ids): Collection|array
+    {
 
+        $auth_id = auth()->id();
 
+        return User::query()
+            ->whereIn('users.id', $user_ids)
+            ->select([
+                'users.id',
+                'users.username',
 
+                // relationship
+                DB::raw('
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM friends
+                    WHERE accepted = 1
+                    AND (
+                        (friends.user_id = ' . (int) $auth_id . '
+                         AND friends.friend_user_id = users.id)
+                     OR (friends.friend_user_id = ' . (int) $auth_id . '
+                         AND friends.user_id = users.id)
+                    )
+                ) THEN "friend"
+
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM friends
+                    WHERE accepted = 0
+                      AND friends.user_id = ' . (int) $auth_id . '
+                      AND friends.friend_user_id = users.id
+                ) THEN "friend_request_sent"
+
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM friends
+                    WHERE accepted = 0
+                      AND friends.friend_user_id = ' . (int) $auth_id . '
+                      AND friends.user_id = users.id
+                ) THEN "friend_request_received"
+
+                ELSE NULL
+            END AS relationship
+        '),
+
+                // following
+                DB::raw('
+            EXISTS (
+                SELECT 1
+                FROM follows
+                WHERE follows.user_id = ' . (int) $auth_id . '
+                  AND follows.following_user_id = users.id
+            ) AS following
+        '),
+
+                // follower (do they follow me?)
+                DB::raw('
+            EXISTS (
+                SELECT 1
+                FROM follows
+                WHERE follows.user_id = users.id
+                  AND follows.following_user_id = ' . (int) $auth_id . '
+            ) AS follower
+        ')
+            ])
+            ->get();
+    }
 
 }

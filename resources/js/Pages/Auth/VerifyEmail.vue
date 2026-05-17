@@ -1,6 +1,6 @@
 <script setup>
 import { Head, router } from '@inertiajs/vue3'
-import Layout from '@/Pages/Layout.vue'
+import Layout from '@/Components/Layout.vue'
 import { ref } from 'vue'
 
 defineProps({
@@ -12,8 +12,6 @@ const new_email_sent = ref(false)
 function resendEmail() {
 
     if (new_email_sent.value) return;
-
-    console.log('sadfsf')
 
     router.post('/email/verification-notification')
 

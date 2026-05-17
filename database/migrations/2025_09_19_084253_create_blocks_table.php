@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id');
             $table->foreignId('blocked_user_id');
-            $table->timestamps();
+            $table->timestamp('created_at')->useCurrent();
             $table->unique(['user_id', 'blocked_user_id'], 'blocks_user_id_blocked_user_id_unique');
         });
 

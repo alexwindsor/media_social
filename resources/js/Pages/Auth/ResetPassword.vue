@@ -1,6 +1,6 @@
 <script setup>
 import { Head, router } from '@inertiajs/vue3'
-import Layout from '@/Pages/Layout.vue'
+import Layout from '@/Components/Layout.vue'
 import { reactive, ref } from 'vue'
 import { base_url } from '@/base_url.js'
 

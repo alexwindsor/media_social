@@ -6,10 +6,8 @@ const EditProfile = () => import('./Pages/Auth/EditProfile.vue')
 const VerifyEmail = () => import('./Pages/Auth/VerifyEmail.vue')
 const Login = () => import('./Pages/Auth/Login.vue')
 const Logout = () => import('./Pages/Auth/Logout.vue')
-const Users = () => import('./Pages/Users.vue')
 const Profile = () => import('./Pages/Profile.vue')
 const Shouts = () => import('./Pages/Shouts.vue')
-const UserShouts = () => import('./Pages/UserShouts.vue')
 
 const routes = [
     {
@@ -43,11 +41,6 @@ const routes = [
         component: VerifyEmail
     },
     {
-        path: '/users',
-        name: 'users',
-        component: Users
-    },
-    {
         path: '/user/:username',
         name: 'profile',
         component: Profile
@@ -60,7 +53,7 @@ const routes = [
     {
         path: '/user/:username/shouts',
         name: 'user_shouts',
-        component: UserShouts
+        component: Shouts
     },
 ]
 

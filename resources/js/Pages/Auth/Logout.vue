@@ -1,17 +1,15 @@
 <script setup>
     import { Head, Link } from '@inertiajs/vue3';
-    import Layout from '@/Pages/Layout.vue'
+    import Layout from '@/Components/Layout.vue'
     import { base_url } from '@/base_url.js'
 
-    defineProps({
-        user: Object
-    })
+
 </script>
 
 <template>
     <Head title="LOGOUT | Laravel 10, Vue3, Inertia 1.0 template" />
 
-    <Layout page="Logout" :user="user">
+    <Layout page="Logout">
         
         <div class="text-red-500">Are you sure you want to log out ?</div>
 

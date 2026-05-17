@@ -3,31 +3,22 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
+use App\Services\CheckIfBlockedService;
 use App\Models\Friend;
 use App\Models\Follow;
-use App\Models\Block;
 
 class FollowController extends Controller
 {
 
-    public function create(): bool
+    public function create(CheckIfBlockedService $checkIfBlockedService): void
     {
         $fields = request()->validate(['following_user_id' => ['required', 'integer']]);
 
-        if ($fields['following_user_id'] === auth()->id()) return false;
+        // check that they are not trying to follow themselves
+        if ($fields['following_user_id'] === auth()->id()) return;
 
         // check that they are not blocked
-        $blocked = Block::where(function ($query) use ($fields)  {
-            $query->where('user_id', auth()->id())->where('blocked_user_id', $fields['following_user_id']);
-        })
-            ->orWhere(function ($query) use ($fields) {
-                $query->where('user_id', $fields['following_user_id'])
-                    ->where('blocked_user_id', auth()->id());
-            })
-            ->value('id');
-
-        if ($blocked) return false;
+        $checkIfBlockedService->isBlocked($fields['following_user_id']);
 
         // try to follow them
         try {
@@ -37,32 +28,36 @@ class FollowController extends Controller
             ]);
 
             // then delete any 'friends' row
-            Friend::where(function ($query) use ($fields)  {
-                $query->where('user_id', auth()->id())->where('friend_user_id', $fields['following_user_id']);
-            })
-                ->orWhere(function ($query) use ($fields) {
-                    $query->where('user_id', $fields['following_user_id'])->where('friend_user_id', auth()->id());
+            Friend::where(function ($query) use ($fields) {
+                $query->where(function ($q) use ($fields) {
+                    $q->where('user_id', auth()->id())
+                        ->where('friend_user_id', $fields['following_user_id']);
                 })
+                    ->orWhere(function ($q) use ($fields) {
+                        $q->where('user_id', $fields['following_user_id'])
+                            ->where('friend_user_id', auth()->id());
+                    });
+            })
+                ->where('accepted', 1)
                 ->delete();
-
-            return true;
         }
         catch (QueryException $e) {
-            // follows row already exists (db constraint violation), so we return failed
-            if ($e->getCode() == 23000) return false;
-            else throw $e; // Re-throw other database errors
+            // if it fails for any reason other than they are already following the user, then get the error
+            if ($e->getCode() != 23000) throw $e;
         }
     }
 
-    public function destroy(): bool
+    public function destroy(CheckIfBlockedService $checkIfBlockedService): void
     {
 
         $fields = request()->validate(['following_user_id' => ['required', 'integer']]);
 
-        return Follow::where('user_id', auth()->id())
+        // check that they are not blocked
+        $checkIfBlockedService->isBlocked($fields['following_user_id']);
+
+        Follow::where('user_id', auth()->id())
             ->where('following_user_id', $fields['following_user_id'])
             ->delete();
     }
-
 
 }
