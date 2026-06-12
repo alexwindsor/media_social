@@ -17,19 +17,33 @@ Route::get('/shouts', [ShoutController::class, 'feed'])
 require __DIR__ . '/auth.php';
 
 Route::get('/user/{user_name}', [UserController::class, 'show']);
-Route::get('/user/{user_name}/shouts/', [ShoutController::class, 'show']);
+Route::get('/user/{user_name}/shouts/', [ShoutController::class, 'showUserShouts']);
 Route::get('/user/{user_name}/saved_shouts/', [ShoutController::class, 'savedShouts']);
 
 
 
 /*
 --------------------------------
+To Do
+========
+- fix <User> relationships actions : complete all testing, including cross-tab testing
+- notifications
+- new tests - vue tests?
+- css overhaul
+- recursive comments
+...
+- groups
+- portfolio
+- trees
+
+*/
+/*
+--------------------------------
 feed pages:
 ========
 
 /
-- public shouts from everyone
-- private shouts from friends and yourself
+- public shouts from everyone and private shouts from friends and yourself
 
 /shouts
 public and private shouts from friends and yourself
@@ -40,22 +54,6 @@ if {username} is a friend, then all public and private shouts from that user, ot
 
 */
 
-/*
---------------------------------
-To Do
-========
-
-- {user}/saved_shouts page
-- fix user box relationships
-- notifications
-- new tests - vue tests?
-- css overhaul
-- recursive comments
-...
-- groups
-- portfolio
-
-*/
 
 /*
 --------------------------------
@@ -109,6 +107,10 @@ Someone you have not blocked:
     unblock (refresh)
 
 * inconsequential
+
+
+
+
 
 */
 

@@ -391,6 +391,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
         $auth_id = auth()->id();
 
+        // if not logged in then we don't need to get relationship data
+        if (! $auth_id) {
+            return User::query()
+                ->whereIn('users.id', $user_ids)
+                ->select(['users.id', 'users.username'])
+                ->get();
+        }
+
         return User::query()
             ->whereIn('users.id', $user_ids)
             ->select([

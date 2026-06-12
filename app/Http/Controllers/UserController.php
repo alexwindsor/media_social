@@ -25,7 +25,8 @@ class UserController extends Controller
                 'username' => $username,
                 'email' => auth()->user()->email,
                 'text' => $user_extra['text'],
-                'created_at' => auth()->user()->created_at
+                'created_at' => auth()->user()->created_at,
+                'show_saves' => 1
             ];
 
             $friendsFollowersAndFollowing = User::getUserFriendsFollowersAndFollowing(auth()->id(), true, true, true);
@@ -41,16 +42,17 @@ class UserController extends Controller
                 'user_preferences.show_friends',
                 'user_preferences.show_followers',
                 'user_preferences.show_following',
+                'user_preferences.show_saves',
             ]);
 
             // can't find user, so redirect to shouts
-            if (! $user_data) return redirect()->route('shouts');
+            if (! $user_data) abort(404);
 
             // see if they are blocked or friends
             $relationships = User::getUserRelationships($user_data['id']);
 
-            // redirect to general shouts page if user is blocked
-            if ($relationships->blocked) return redirect()->route('shouts');
+            // abort 404 if blocked
+            if ($relationships->blocked) abort(404);
 
             $fields = ['users.created_at'];
 
@@ -68,7 +70,8 @@ class UserController extends Controller
                 'username' => $username,
                 'email' => $user_extra['email'] ?? null,
                 'text' => $user_extra['text'] ?? null,
-                'created_at' => $user_extra['created_at']
+                'created_at' => $user_extra['created_at'],
+                'show_saves' => $user_data->show_saves
             ];
 
             // get a list of the user's friends, followers and people they are following
@@ -125,6 +128,8 @@ class UserController extends Controller
         }
 
         unset($friends['order_type']);
+
+        // dd($blocked);
 
         return Inertia::render('Profile', [
             'user' => $user,

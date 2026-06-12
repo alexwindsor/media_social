@@ -1,8 +1,9 @@
 <script setup>
 
 import { Head, InfiniteScroll } from '@inertiajs/vue3'
-import { computed, onMounted, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
+
 import Layout from '@/Components/Layout.vue'
 import ShoutBox from '@/Components/Shouts/ShoutBox.vue'
 import Shout from '@/Components/Shouts/Shout.vue'
@@ -10,6 +11,7 @@ import UserNavigation from '@/Components/UserNavigation.vue'
 
 import { useShoutsStore } from '@/Stores/Shouts.js'
 import { useUserStore } from '@/Stores/User.js'
+
 
 const props = defineProps({
     shouts: {
@@ -20,9 +22,9 @@ const props = defineProps({
         type: Object,
         default: null
     },
-    feed: {
-        type: Boolean,
-        default: false
+    page: {
+        type: String,
+        default: null
     }
 })
 
@@ -32,9 +34,8 @@ const auth = page.props.auth
 const shoutsStore = useShoutsStore()
 const userStore = useUserStore()
 
-// shoutsStore.shouts = structuredClone(props.shouts)
 shoutsStore.shouts = props.shouts
-shoutsStore.feed = props.feed
+shoutsStore.page = props.page
 userStore.user = props.user
 userStore.own_page = props.user?.id === auth.user?.id
 
@@ -52,9 +53,6 @@ const currentPage = computed(() => {
     return match ? Number(match[1]) : 1
 })
 
-// onMounted(() => {
-//     shoutsStore.shouts = structuredClone(props.shouts)
-// })
 
 </script>
 
@@ -63,28 +61,35 @@ const currentPage = computed(() => {
     <Head title="mediaSocial | Shouts" />
 
     <Layout page="Shouts | mediaSocial">
+        <!--
+        userStore.user: {{ userStore.user }}<br>
+        user: {{ user }}<br>
+        shoutsStore.users: {{ shoutsStore.users }}<br>
+        combined: {{ { ...userStore.user, ...shoutsStore.users[userStore.user.id] } }}<br>
+        -->
 
-        <UserNavigation v-if="userStore.user" :user="user" />
+        <UserNavigation
+            v-if="['user_shouts', 'saved_shouts'].includes(shoutsStore.page)"
+            :user="{ ...userStore.user, ...shoutsStore.users[userStore.user.id] }"
+            :page="shoutsStore.page"
+            @send-friend-request="shoutsStore.users[user.id].relationship = 'friend_request_sent'"
+            @cancel-friend-request="shoutsStore.users[user.id].relationship = null"
+            @follow="shoutsStore.users[user.id].following = true"
+            @unfollow="shoutsStore.users[user.id].following = false"
+            @block="shoutsStore.handleBlock(user.id)"
+            @blocked="shoutsStore.handleBlock(user.id)"
+            @unfriend="shoutsStore.handleUnfriend(user.id)"
+            @approve-friend-request="shoutsStore.handleApproveFriendRequest(user.id)"
+        />
 
         <div v-else class="text-3xl mb-8">
-            Recent shouts :
+            <span v-if="shoutsStore.page === null">All recent shouts</span>
+            <span v-if="shoutsStore.page === 'feed'">Shouts from your feed</span>
         </div>
 
-        <!--<pre>-->
-    <!-- userStore.user: {{ userStore.user ?? 'null' }}-->
-
-    <!--Users length {{ Object.keys(shouts.data.users).length }}-->
-<!--
-    Users: {{ shoutsStore.users }}-->
-
-    <!--Shouts length: {{ shouts.data.length }}-->
-
-    <!--Shouts: {{ shouts }}-->
-    <!--    </pre>-->
-
-        <!-- Show the shout box if the user is logged in and either they are on their own page or they are on the general shouts page -->
+        <!-- show the shoutbox if the user is logged in and they are on either the home or feed pages or on their own shouts page -->
         <ShoutBox
-            v-if="auth.user && (userStore.own_page || ! user)"
+            v-if="auth.user && ([null, 'feed'].includes(shoutsStore.page) || (shoutsStore.page === 'user_shouts' && userStore.own_page))"
             @add-shout="shoutsStore.addShout($event)"
         />
 
@@ -106,7 +111,7 @@ const currentPage = computed(() => {
             -->
         </InfiniteScroll>
 
-        <div class="my-2 fixed bottom-0 left-0 right-0 bg-white">
+        <div class="my-2 fixed bottom-0 left-0 right-0 bg-white border border-black">
             page {{ currentPage }} of {{ shouts.last_page }}
         </div>
 

@@ -40,7 +40,11 @@ function submit() {
 
 <template>
     <div>
-        <textarea class="block border border-black rounded p-1 m-1" v-model="shout_text" />
+        <textarea
+            v-model="shout_text"
+            maxlength="2000"
+            class="block border border-black rounded p-1 m-1"
+        />
 
         <label class="block">
             <input type="checkbox" v-model="private_shout">

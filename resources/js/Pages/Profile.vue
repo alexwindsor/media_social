@@ -74,47 +74,24 @@ userStore.populateUserRelationshipData()
 
     <Layout title="mediaSocial | Profile">
 
-        <UserNavigation :user="user" />
+        userStore.user: {{ userStore.user }}
 
-            <br><br>
-            user: {{ userStore.user }}<br>
-            relationships: {{ userStore.relationships }}<br>
-            friends: {{ profileStore.friends }}<br>
-            friend_requests_received: {{ profileStore.friend_requests_received }}<br>
-            friend_requests_sent: {{ profileStore.friend_requests_sent }}<br>
-            followers: {{ profileStore.followers }}<br>
-            following: {{ profileStore.following }}<br>
-            blocked: {{ profileStore.blocked }}
-            <br><br>
-
-
-        <div
-            v-if="! userStore.own_page"
-            class="my-3 text-lg border border-black rounded p-1 w-1/3 bg-blue-300"
-        >
-            <User
-                :user="userStore.user"
-                :no_link="true"
-                @unfriend="profileStore.unfriend(userStore.user.id)"
-                @approve-friend-request="profileStore.approveFriendRequest(userStore.user.id, userStore.user.username, $event)"
-                @cancel-friend-request="profileStore.cancelFriendRequest(userStore.user.id, userStore.user.username, $event)"
-                @send-friend-request="profileStore.sendFriendRequest(userStore.user.id, userStore.user.username, userStore.user.follower, userStore.user.following)"
-                @follow="profileStore.follow(userStore.user.id, userStore.user.username, userStore.user.relationship)"
-                @unfollow="profileStore.unfollow(userStore.user.id)"
-                @block="profileStore.block(userStore.user.id, userStore.user.username)"
-                @blocked="profileStore.block(userStore.user.id, userStore.user.username, true)"
-            />
-        </div>
+        <UserNavigation
+            :user="userStore.user"
+            page="profile"
+            @unfriend="profileStore.unfriend(userStore.user.id)"
+            @approve-friend-request="profileStore.approveFriendRequest(userStore.user.id, userStore.user.username, $event)"
+            @cancel-friend-request="profileStore.cancelFriendRequest(userStore.user.id, userStore.user.username, $event)"
+            @send-friend-request="profileStore.sendFriendRequest(userStore.user.id, userStore.user.username, userStore.user.follower, userStore.user.following)"
+            @follow="profileStore.follow(userStore.user.id, userStore.user.username, userStore.user.relationship)"
+            @unfollow="profileStore.unfollow(userStore.user.id)"
+            @block="profileStore.block(userStore.user.id, userStore.user.username)"
+            @blocked="profileStore.block(userStore.user.id, userStore.user.username, true)"
+        />
 
         <div>{{ user.id === auth.user?.id ? 'You have ' : user.username + ' has ' }} been a member for {{ dayjs(user.created_at).toNow(true) }}</div>
 
         <div v-if="user.email" class="mb-6 mt-2">{{ user.email }}</div>
-
-
-        <!--
-
-                    @approve-friend-request="profileStore.approveFriendRequest(friend.id, friend.username, $event)"
-        -->
 
         <!-- Friends list -->
         <div v-if="profileStore.friends.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">

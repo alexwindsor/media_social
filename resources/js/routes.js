@@ -1,6 +1,5 @@
 import { createWebHistory, createRouter } from 'vue-router'
 
-const Home = () => import('./Pages/Home.vue')
 const Register = () => import('./Pages/Auth/Register.vue')
 const EditProfile = () => import('./Pages/Auth/EditProfile.vue')
 const VerifyEmail = () => import('./Pages/Auth/VerifyEmail.vue')
@@ -12,8 +11,8 @@ const Shouts = () => import('./Pages/Shouts.vue')
 const routes = [
     {
         path: '/',
-        name: 'Home',
-        component: Home
+        name: 'shouts',
+        component: Shouts
     },
     {
         path: '/register',
@@ -47,12 +46,17 @@ const routes = [
     },
     {
         path: '/shouts',
-        name: 'shouts',
+        name: 'feed',
         component: Shouts
     },
     {
         path: '/user/:username/shouts',
         name: 'user_shouts',
+        component: Shouts
+    },
+    {
+        path: '/user/:username/saved_shouts',
+        name: 'savedShouts',
         component: Shouts
     },
 ]

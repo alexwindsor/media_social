@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Shout;
 use Illuminate\Database\QueryException;
 use App\Services\CheckIfBlockedService;
 use App\Models\Friend;
 use App\Models\Follow;
+use App\Models\Save;
 
 class FriendController extends Controller
 {
@@ -74,13 +76,45 @@ class FriendController extends Controller
 
         $checkIfBlockedService->isBlocked($fields['friend_user_id']);
 
-        Friend::where(function ($query) use ($fields)  {
-            $query->where('user_id', auth()->id())->where('friend_user_id', $fields['friend_user_id']);
+        $authId = auth()->id();
+
+        Friend::where(function ($query) use ($fields, $authId)  {
+            $query->where('user_id', $authId)->where('friend_user_id', $fields['friend_user_id']);
         })
-            ->orWhere(function ($query) use ($fields) {
-                $query->where('user_id', $fields['friend_user_id'])->where('friend_user_id', auth()->id());
+            ->orWhere(function ($query) use ($fields, $authId) {
+                $query->where('user_id', $fields['friend_user_id'])->where('friend_user_id', $authId);
             })
             ->delete();
+
+        // delete any likes of private shouts between the two users
+        $query = Save::join('shouts', 'saves.shout_id', '=', 'shouts.id')
+            ->where('shouts.private', 1)
+            ->where(function ($query) use ($authId, $fields) {
+                $query->where(function ($query) use ($authId, $fields) {
+                    $query->where('saves.user_id', $authId)
+                        ->where('shouts.user_id', $fields['friend_user_id']);
+                })->orWhere(function ($query) use ($authId, $fields) {
+                    $query->where('saves.user_id', $fields['friend_user_id'])
+                        ->where('shouts.user_id', $authId);
+                });
+            });
+
+        // get an array of shout ids where the
+        $deletedShoutIds = (clone $query)
+            ->pluck('saves.shout_id')
+            ->toArray();
+
+        if (count($deletedShoutIds)) {
+            // run the query to delete the saves
+            $query->delete();
+
+            // decrement the saves_count of the associated shout rows
+            Shout::whereIn('id', $deletedShoutIds)
+                ->decrement('saves_count', 1);
+        }
+
+
+
     }
 
     public function cancelFriendRequest(CheckIfBlockedService $checkIfBlockedService): int | null

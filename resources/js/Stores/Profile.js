@@ -3,11 +3,11 @@ import { defineStore } from 'pinia'
 import { usePage } from '@inertiajs/vue3'
 import { useUserStore } from '@/Stores/User.js'
 
-
 export const useProfileStore = defineStore('profile', () => {
 
+    const auth = usePage().props.auth
     const userStore = useUserStore()
-    
+
     const relationships = ref(null)
     const friends = ref(null)
     const friend_requests_received = ref(null)
@@ -50,6 +50,17 @@ export const useProfileStore = defineStore('profile', () => {
         })
     }
 
+    function unfriend(id) {
+        if (userStore.own_page) friends.value = friends.value.filter(item => item.id !== id)
+        else {
+            // if a user unfriends someone on their profile page, then refresh the page, because we might need their profile, friends list etc based on their profile settings
+            if (id === userStore.user.id) window.location.reload()
+            else {
+                updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], null)
+            }
+        }
+    }
+
     function updateFollowing(id, lists, is_following) {
 
         lists.forEach((list) => {
@@ -81,18 +92,8 @@ export const useProfileStore = defineStore('profile', () => {
         })
     }
 
-    function unfriend(id) {
-        if (userStore.own_page) friends.value = friends.value.filter(item => item.id !== id)
-        else {
-            // if a user unfriends someone on their profile page, then refresh the page, because we might need their profile, friends list etc based on their profile settings
-            if (id === userStore.user.id) window.location.reload()
-            else {
-                updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], null)
-            }
-        }
-    }
-
     function approveFriendRequest(id, username, friend_created) {
+
         // if friend_created is null it means that no friends connection was made - the friend request had already been cancelled by the other user
         if (! friend_created) {
             if (userStore.own_page) {
@@ -165,11 +166,15 @@ export const useProfileStore = defineStore('profile', () => {
 
     function follow(id, username, relationship) {
 
-        console.log('unfollow(' + id + ')')
-
         if (userStore.own_page) {
             following.value.push({ id: id, username: username, following: true, relationship: relationship })
             updateFollowing(id, ['friend_requests_received', 'friend_requests_sent'], true)
+        }
+        // if we are on the profile page of the person we want to follow then we need to add ourselves to their list of followers
+        else if (userStore.user.id === id) {
+            followers.value.push({ id: auth.user.id, username: auth.user.username, following: true, relationship: null })
+            updateFollowing(id, ['profile_page'], true)
+            return
         }
         else {
             updateFollowing(id, ['profile_page', 'friends', 'following'], true)
@@ -179,11 +184,15 @@ export const useProfileStore = defineStore('profile', () => {
 
     function unfollow(id) {
 
-        console.log('unfollow(' + id + ')')
-
         if (userStore.own_page) {
             following.value = following.value.filter(item => item.id !== id)
             updateFollowing(id, ['friend_requests_received', 'friend_requests_sent', 'followers'], false)
+        }
+        // if we are on the profile page of the person we want to unfollow then we need to add ourselves to their list of followers
+        else if (userStore.user.id === id) {
+            followers.value = followers.value.filter(follower => follower.id !== auth.user.id)
+            updateFollowing(id, ['profile_page'], false)
+            return
         }
         else {
             updateFollowing(id, ['profile_page', 'friends', 'following'], false)
@@ -193,7 +202,7 @@ export const useProfileStore = defineStore('profile', () => {
 
     function block(id, username, justBeenBlocked = false) {
 
-        // if the user blocks someone whilst on their page, then redirect to the shouts page
+        // if the user blocks someone whilst on their profile page, then redirect to the shouts page
         if (id === userStore.user.id) {
             window.location.href = '/shouts'
             return

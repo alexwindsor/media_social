@@ -150,46 +150,50 @@ class RoutesTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/');
+        $response = $this->actingAs($user)->get('/shouts');
         $response->assertStatus(200);
 
         $user->destroy($user->id);
     }
 
-    public function test_user_profile_page_can_be_reached_whether_logged_in_or_not(): void
+    public function test_feed_page_redirects_to_login_when_not_logged_in(): void
+    {
+        $response = $this->get('/shouts');
+        $response->assertStatus(302);
+        $response->assertRedirect('/login');
+    }
+
+    public function test_user_profile_pages_can_be_reached_whether_logged_in_or_not(): void
     {
         $user = User::factory()->create(['username' => 'alex']);
 
         $response = $this->get('/user/alex');
         $response->assertStatus(200);
-
-        $response = $this->actingAs($user)->get('/user/alex');
-        $response->assertStatus(200);
-
-        $user->destroy($user->id);
-    }
-
-
-    public function test_user_shouts_page_can_be_reached_whether_logged_in_or_not(): void
-    {
-        $user = User::factory()->create(['username' => 'alex']);
-
         $response = $this->get('/user/alex/shouts');
         $response->assertStatus(200);
+        $response = $this->get('/user/alex/saved_shouts');
+        $response->assertStatus(200);
 
         $response = $this->actingAs($user)->get('/user/alex');
+        $response->assertStatus(200);
+        $response = $this->actingAs($user)->get('/user/alex/shouts');
+        $response->assertStatus(200);
+        $response = $this->actingAs($user)->get('/user/alex/saved_shouts');
         $response->assertStatus(200);
 
         $user->destroy($user->id);
     }
 
-    /*
+    public function test_non_existant_profile_page_gives_a_404(): void
+    {
+        $response = $this->get('/user/no_such_user/');
+        $response->assertStatus(404);
+        $response = $this->get('/user/no_such_user/shouts');
+        $response->assertStatus(404);
+        $response = $this->get('/user/no_such_user/saved_shouts');
+        $response->assertStatus(404);
+    }
 
-    shouts
-
-
-
-    */
 
 
 

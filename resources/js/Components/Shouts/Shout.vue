@@ -6,14 +6,12 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import User from '@/Components/User.vue'
 
 import { useShoutsStore } from '@/Stores/Shouts.js'
-import { useUserStore } from '@/Stores/User.js'
 
 dayjs.extend(relativeTime)
 
 const auth = usePage().props.auth
 
 const shoutsStore = useShoutsStore()
-const userStore = useUserStore()
 
 const props = defineProps({
     shout: {
@@ -63,30 +61,6 @@ function saveShout() {
     }
 }
 
-function handleUnfriend(id) {
-    // if we are on the shouts page of a user, or on the all-shouts page
-    if (! shoutsStore.feed) {
-        shoutsStore.users[id].relationship = null
-        shoutsStore.removePrivateShouts(id)
-    }
-    else shoutsStore.removeShoutsAndUser(id)
-}
-
-function handleApproveFriendRequest() {
-    window.location.reload()
-}
-
-function handleUnfollow(id) {
-    shoutsStore.users[id].following = false
-    if (shoutsStore.feed) shoutsStore.removeShoutsAndUser(id)
-}
-
-function handleBlock(id) {
-    // if we are on the shouts page of the user we are blocking
-    if (!! userStore.user) window.location.href = '/shouts'
-    else shoutsStore.removeShoutsAndUser(id)
-}
-
 
 </script>
 
@@ -95,7 +69,16 @@ function handleBlock(id) {
     <div class="border border-black p-1 m-1 bg-gray-200 text-lg">
         <div class="text-xl">
 
+            <span
+                v-if="shoutsStore.page === 'user_shouts'"
+                class="font-bold text-2xl"
+            >
+                {{ user.username ?? auth.user?.username }}
+            </span>
+
+
             <User
+                v-else
                 :user="{
                     'id': user.id,
                     'username': user.username,
@@ -103,15 +86,14 @@ function handleBlock(id) {
                     'follower': user.follower,
                     'following': user.following
                 }"
-                :no_link="!! userStore.user"
-                @unfriend="handleUnfriend(user.id)"
-                @approve-friend-request="handleApproveFriendRequest"
+                @unfriend="shoutsStore.handleUnfriend(user.id)"
+                @approve-friend-request="shoutsStore.handleApproveFriendRequest(user.id)"
                 @send-friend-request="shoutsStore.users[user.id].relationship = 'friend_request_sent'"
                 @cancel-friend-request="shoutsStore.users[user.id].relationship = null"
                 @follow="shoutsStore.users[user.id].following = true"
-                @unfollow="handleUnfollow(user.id)"
-                @block="handleBlock(user.id)"
-                @blocked="handleBlock(user.id)"
+                @unfollow="shoutsStore.handleUnfollow(user.id)"
+                @block="shoutsStore.handleBlock(user.id)"
+                @blocked="shoutsStore.handleBlock(user.id)"
             />
 
         </div>

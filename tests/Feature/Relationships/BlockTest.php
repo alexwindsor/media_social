@@ -221,4 +221,31 @@ class BlockTest extends TestCase
         $response = $this->actingAs($user2)->post('/api/user/unfollow', ['following_user_id' => $user1->id]);
         $response->assertStatus(403);
     }
+
+    public function test_404_response_to_blocked_user_pages()
+    {
+
+        $user1 = User::factory()->create(['username' => 'user1']);
+        $user2 = User::factory()->create(['username' => 'user2']);
+
+        // User1 blocks user2
+        $this->actingAs($user1)->post('/api/user/block', ['blocked_user_id' => $user2->id]);
+
+        $response = $this->actingAs($user1)->get('/user/user2');
+        $response->assertStatus(404);
+        $response = $this->actingAs($user1)->get('/user/user2/shouts');
+        $response->assertStatus(404);
+        $response = $this->actingAs($user1)->get('/user/user2/saved/shouts');
+        $response->assertStatus(404);
+
+
+        $response = $this->actingAs($user2)->get('/user/user1');
+        $response->assertStatus(404);
+        $response = $this->actingAs($user2)->get('/user/user1/shouts');
+        $response->assertStatus(404);
+        $response = $this->actingAs($user2)->get('/user/user1/saved/shouts');
+        $response->assertStatus(404);
+    }
+
+
 }

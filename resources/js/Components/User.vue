@@ -125,18 +125,30 @@ const handleUnblock = async (id) => {
 
 </script>
 
+
 <template>
+
+
+    <!--
+    <div class="text-xs">
+        user in User.vue: {{ user }}
+    </div>
+    -->
+
+    <div
+        v-if="no_link"
+        class="underline font-bold"
+    >
+        {{ user.username }} ({{ user.id }})
+    </div>
+
     <Link
-        v-if="! no_link"
+        v-else
         :href="base_url + 'user/' + user.username + '/shouts'"
         class="underline font-bold"
     >
         {{ user.username }} ({{ user.id }})
     </Link>
-
-    <span v-else class="font-bold">
-        {{ user.username }} ({{ user.id }})
-    </span>
 
     <button
         v-if="user.id !== auth?.user?.id && auth?.user?.id"
@@ -217,3 +229,4 @@ const handleUnblock = async (id) => {
     </div>
 
 </template>
+

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Friend;
 use Illuminate\Http\Request;
+use App\Services\CheckIfBlockedService;
 use App\Models\Save;
 use App\Models\Shout;
 use Illuminate\Support\Facades\DB;
@@ -10,20 +12,36 @@ use Illuminate\Support\Facades\DB;
 class SaveController extends Controller
 {
 
-    public function store(): void
+    public function store(CheckIfBlockedService $checkIfBlockedService): void
     {
         $field = request()->validate(['shout_id' => ['required', 'integer']]);
 
-        $shout = Shout::find($field['shout_id']);
+        $shout = Shout::find($field['shout_id'], ['id', 'user_id', 'private']);
 
         if (! $shout) return;
 
-        DB::transaction(function () use ($shout) {
-            Save::create([
-                'user_id' => auth()->id(),
+        $authId = auth()->id();
+
+        // check that they are not saving their own shout
+        if ($shout->user_id === $authId) return;
+
+        // check that the user and the author of the shout are not blocked
+        $checkIfBlockedService->isBlocked($shout->user_id);
+
+        // check that the user is friends with the author if the shout is private
+        if ($shout->private && Friend::isFriendsWith($shout->user_id) === false) {
+            abort(403);
+        }
+
+
+        DB::transaction(function () use ($shout, $authId) {
+            $save = Save::firstOrCreate([
+                'user_id' => $authId,
                 'shout_id' => $shout->id,
             ]);
-            $shout->increment('saves_count');
+            if ($save->wasRecentlyCreated) {
+                $shout->increment('saves_count');
+            }
         });
 
     }
@@ -38,12 +56,11 @@ class SaveController extends Controller
         if (! $shout) return;
 
         DB::transaction(function () use ($shout) {
-
-            Save::where('user_id', auth()->id())
+            $save = Save::where('user_id', auth()->id())
                 ->where('shout_id', $shout->id)
                 ->delete();
 
-            $shout->decrement('saves_count');
+            if ($save === 1) $shout->decrement('saves_count');
         });
 
     }

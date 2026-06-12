@@ -61,11 +61,14 @@
 </script>
 
 <template>
-    <Head title="EDIT PROFILE | Laravel 10, Vue3, Inertia 1.0 template" />
+    <Head title="mediaSocial | Edit Profile" />
 
     <Layout page="Edit Profile" :user="user">
 
-        <UserNavigation :user="auth.user" />
+        <UserNavigation
+            :user="{ id: auth.user.id, username: auth.user.username, show_saves: 1 }"
+            page="edit_profile"
+        />
 
         <div class="mx-auto mt-16 w-2/3">
 
