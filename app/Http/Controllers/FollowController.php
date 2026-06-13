@@ -10,15 +10,21 @@ use App\Models\Follow;
 class FollowController extends Controller
 {
 
-    public function create(CheckIfBlockedService $checkIfBlockedService): void
+    public function create(CheckIfBlockedService $checkIfBlockedService): ?string
     {
         $fields = request()->validate(['following_user_id' => ['required', 'integer']]);
 
         // check that they are not trying to follow themselves
-        if ($fields['following_user_id'] === auth()->id()) return;
+        if ($fields['following_user_id'] === auth()->id()) return null;
 
         // check that they are not blocked
         $checkIfBlockedService->isBlocked($fields['following_user_id']);
+
+        // check that they are not already friends
+        if (Friend::isFriendsWith($fields['following_user_id'])) {
+            return 'You cannot follow a friend';
+        }
+
 
         // try to follow them
         try {
@@ -45,6 +51,8 @@ class FollowController extends Controller
             // if it fails for any reason other than they are already following the user, then get the error
             if ($e->getCode() != 23000) throw $e;
         }
+
+        return null;
     }
 
     public function destroy(CheckIfBlockedService $checkIfBlockedService): void

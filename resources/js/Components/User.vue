@@ -89,8 +89,13 @@ const handleCancelFriendRequest = async (id) => {
 
 const handleFollow = async (id) => {
     try {
-        await follow(id)
-        emit('follow')
+        let message = await follow(id)
+        if (message.data === 'You cannot follow a friend') {
+            emit('approveFriendRequest')
+        }
+        else {
+            emit('follow')
+        }
     } catch (e) {
         emit('blocked')
     }
@@ -135,12 +140,12 @@ const handleUnblock = async (id) => {
     </div>
     -->
 
-    <div
+    <span
         v-if="no_link"
         class="underline font-bold"
     >
         {{ user.username }} ({{ user.id }})
-    </div>
+    </span>
 
     <Link
         v-else

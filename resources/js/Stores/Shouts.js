@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { router } from '@inertiajs/vue3'
 import { usePage } from '@inertiajs/vue3'
 import { useUserStore } from '@/Stores/User.js'
-
 
 export const useShoutsStore = defineStore('shouts', () => {
 
@@ -106,7 +106,10 @@ export const useShoutsStore = defineStore('shouts', () => {
     function handleApproveFriendRequest(id) {
         // we refresh the page to see any private shouts that would be visible, unless we are on a saved_shouts page
         if (page.value !== 'saved_shouts') {
-            window.location.reload()
+            router.reload({
+                preserveState: true,
+                preserveScroll: true,
+            })
         }
         users.value[id].relationship = 'friend'
     }
@@ -119,7 +122,7 @@ export const useShoutsStore = defineStore('shouts', () => {
     function handleBlock(id) {
         // if we are on the shouts page or saved_shouts page of the user we are blocking
         if (userStore.user?.id === id) {
-            window.location.href = '/shouts'
+            router.get('/shouts')
         }
         else removeShoutsAndUser(id)
     }

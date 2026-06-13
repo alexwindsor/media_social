@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { router } from '@inertiajs/vue3'
 import { usePage } from '@inertiajs/vue3'
 import { useUserStore } from '@/Stores/User.js'
 
@@ -54,7 +55,12 @@ export const useProfileStore = defineStore('profile', () => {
         if (userStore.own_page) friends.value = friends.value.filter(item => item.id !== id)
         else {
             // if a user unfriends someone on their profile page, then refresh the page, because we might need their profile, friends list etc based on their profile settings
-            if (id === userStore.user.id) window.location.reload()
+            if (id === userStore.user.id) {
+                router.reload({
+                    preserveState: true,
+                    preserveScroll: true,
+                })
+            }
             else {
                 updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], null)
             }
@@ -124,7 +130,10 @@ export const useProfileStore = defineStore('profile', () => {
         else {
             // if a user approves a friend request on their profile page, then refresh the page, because we might need their profile, friends list etc..
             if (id === userStore.user.id) {
-                window.location.reload()
+                router.reload({
+                    preserveState: true,
+                    preserveScroll: true,
+                })
             }
             else {
                 updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], 'friend')
@@ -204,7 +213,7 @@ export const useProfileStore = defineStore('profile', () => {
 
         // if the user blocks someone whilst on their profile page, then redirect to the shouts page
         if (id === userStore.user.id) {
-            window.location.href = '/shouts'
+            router.get('/shouts')
             return
         }
 

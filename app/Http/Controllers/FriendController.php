@@ -34,7 +34,6 @@ class FriendController extends Controller
         catch (QueryException $e) {
             // throw error for any reason other that friends row already exists
             if ($e->getCode() != 23000) throw $e;
-            // else dd($e->getCode());
         }
 
     }
@@ -45,10 +44,6 @@ class FriendController extends Controller
 
         // check that they are not blocked
         $checkIfBlockedService->isBlocked($fields['friend_user_id']);
-
-        // $friend_created = Friend::where('user_id', $fields['friend_user_id'])
-        //     ->where('friend_user_id', auth()->id())
-        //     ->update(['accepted' => true]);
 
         $query = Friend::where('user_id', $fields['friend_user_id'])
             ->where('friend_user_id', auth()->id());
@@ -112,9 +107,6 @@ class FriendController extends Controller
             Shout::whereIn('id', $deletedShoutIds)
                 ->decrement('saves_count', 1);
         }
-
-
-
     }
 
     public function cancelFriendRequest(CheckIfBlockedService $checkIfBlockedService): int | null

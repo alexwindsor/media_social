@@ -206,9 +206,6 @@ userStore.populateUserRelationshipData()
             {{ user.text }}
         </div>
     </Layout>
-
-
-
 </template>
 
 <style scoped>
