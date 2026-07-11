@@ -25,9 +25,17 @@ const props = defineProps({
         type: Object,
         required: true
     },
+    shout_id: {
+        type: Number,
+        default: null
+    },
     no_link: {
         type: Boolean,
         default: false
+    },
+    profile_list: {
+        type: String,
+        default: 'null'
     }
 })
 
@@ -133,13 +141,6 @@ const handleUnblock = async (id) => {
 
 <template>
 
-
-    <!--
-    <div class="text-xs">
-        user in User.vue: {{ user }}
-    </div>
-    -->
-
     <span
         v-if="no_link"
         class="underline font-bold"
@@ -157,6 +158,7 @@ const handleUnblock = async (id) => {
 
     <button
         v-if="user.id !== auth?.user?.id && auth?.user?.id"
+        :dusk="'user-toggle_' + (shout_id ?? profile_list)"
         @click="toggle = ! toggle"
         class="text-xl font-bold ml-2"
     >
@@ -169,6 +171,7 @@ const handleUnblock = async (id) => {
 
     <div v-if="toggle">
         <button
+            :dusk="'unfriend_' + (shout_id ?? profile_list)"
             v-if="user.relationship === 'friend'"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-green-700"
             @click="handleUnfriend(user.id)"
@@ -177,6 +180,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'accept-friend-request_' + (shout_id ?? profile_list)"
             v-if="user.relationship === 'friend_request_received'"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-green-700"
             @click="handleApproveFriendRequest(user.id)"
@@ -185,6 +189,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'send-friend-request_' + (shout_id ?? profile_list)"
             v-if="! ['friend_request_sent', 'friend_request_received', 'friend'].includes(user.relationship) && ! blocked"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-green-700"
             @click="handleSendFriendRequest(user.id)"
@@ -193,6 +198,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'cancel-friend-request_' + (shout_id ?? profile_list)"
             v-if="user.relationship === 'friend_request_sent'"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-black"
             @click="handleCancelFriendRequest(user.id)"
@@ -201,6 +207,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'follow_' + (shout_id ?? profile_list)"
             v-if="! user.following && (['friend_request_received', 'friend_request_sent', null].includes(user.relationship))"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-green-700"
             @click="handleFollow(user.id)"
@@ -209,6 +216,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'unfollow_' + (shout_id ?? profile_list)"
             v-if="user.following"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-black"
             @click="handleUnfollow(user.id)"
@@ -217,6 +225,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'block_' + (shout_id ?? profile_list)"
             v-if="! blocked"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-red-500"
             @click="handleBlock(user.id)"
@@ -225,6 +234,7 @@ const handleUnblock = async (id) => {
         </button>
 
         <button
+            :dusk="'unblock_' + user.id"
             v-if="blocked"
             class="border border-black rounded p-1 m-1 text-xs text-white bg-green-700"
             @click="handleUnblock(user.id)"

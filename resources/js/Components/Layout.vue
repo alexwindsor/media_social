@@ -4,6 +4,7 @@ import { base_url } from '@/base_url.js'
 import { usePage } from '@inertiajs/vue3'
 
 import Navigation from '@/Components/Navigation.vue'
+import NotificationsWidget from '@/Components/NotificationsWidget.vue'
 
 const auth = usePage().props.auth
 
@@ -27,30 +28,18 @@ defineProps({
 
         <h2 class="text-3xl">{{ title }}</h2>
 
-        <div class="text-sm m-3">
+        <div class="grid grid-cols-6">
+            <div class="col-span-5 text-sm m-3">
+                <Navigation />
+            </div>
 
-            <Navigation />
-
-
-
-            <!--
-            <span v-if="auth.user">
-                <Link :href="base_url + 'shouts'">Feed</Link> |
-                <Link :href="base_url + 'user/' + auth.user.username + '/shouts'">My Shouts</Link> |
-                <Link :href="base_url + 'user/' + auth.user.username">My Profile</Link> |
-                <span v-if="! auth.user.email_verified_at"><Link :href="base_url + 'verify_email'">Verify your email</Link> | </span>
-                <Link :href="base_url + 'logout'">Logout</Link>
-            </span>
-
-            <span v-else>
-                <Link :href="base_url + 'login'">Login</Link> |
-                <Link :href="base_url + 'register'">Register</Link>
-            </span>
-            -->
-
-
-
+            <div class="col-span-1 m-3">
+                <NotificationsWidget />
+            </div>
         </div>
+
+
+
 
         <div class="m-12 text-base">
         <slot />

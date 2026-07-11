@@ -39,7 +39,6 @@ class ResetPasswordController extends Controller
         $request->validate([
             'email' => ['required', 'email', 'min:6', 'max:96']
         ]);
-        // 'token' => ['required'],
 
         if (! $this->validateResetToken($request->email, $request->token)) {
             return Inertia::render('Auth/Login', ['forgot_password' => true]);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\UserPreferenceController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserProfileController;
@@ -10,8 +11,6 @@ use App\Http\Controllers\FriendController;
 use App\Http\Controllers\BlockController;
 
 Route::middleware(['auth:sanctum'])->group(function () {
-
-
     // user relationships
     // friends
     Route::post('/user/send_friend_request', [FriendController::class, 'sendFriendRequest'])
@@ -54,6 +53,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/update_user_preferences/{preference}', [UserPreferenceController::class, 'update'])
         ->middleware('auth', 'verified');
     Route::post('/get_user_preferences', [UserPreferenceController::class, 'show'])
+        ->middleware('auth', 'verified');
+
+    // notifications
+    Route::get('notifications', [NotificationsController::class, 'getUnreadNotifications'])
+        ->middleware('auth', 'verified');
+    Route::post('/notifications/markAsUnread', [NotificationsController::class, 'markAsUnread'])
         ->middleware('auth', 'verified');
 
 });

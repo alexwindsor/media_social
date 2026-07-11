@@ -1,16 +1,12 @@
 <script setup>
 
 import { usePage } from '@inertiajs/vue3'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import { useRenderDate } from '@/Composables/RenderDate.js'
 import User from '@/Components/User.vue'
-
 import { useShoutsStore } from '@/Stores/Shouts.js'
 
-dayjs.extend(relativeTime)
-
 const auth = usePage().props.auth
-
+const { renderDate } = useRenderDate()
 const shoutsStore = useShoutsStore()
 
 const props = defineProps({
@@ -66,7 +62,10 @@ function saveShout() {
 
 <template>
 
-    <div class="border border-black p-1 m-1 bg-gray-200 text-lg">
+    <div
+        class="border border-black p-1 m-1 bg-gray-200 text-lg"
+        :dusk="'shout_' + shout.id"
+    >
         <div class="text-xl">
 
             <span
@@ -86,6 +85,7 @@ function saveShout() {
                     'follower': user.follower,
                     'following': user.following
                 }"
+                :shout_id="shout.id"
                 @unfriend="shoutsStore.handleUnfriend(user.id)"
                 @approve-friend-request="shoutsStore.handleApproveFriendRequest(user.id)"
                 @send-friend-request="shoutsStore.users[user.id].relationship = 'friend_request_sent'"
@@ -106,7 +106,7 @@ function saveShout() {
             class="text-xs"
             v-if="shout.created_at"
         >
-            {{ dayjs(shout.created_at).format("DD MMM YYYY") }} or {{ dayjs(shout.created_at).fromNow() }} - {{ shout.created_at }}
+            {{ renderDate(shout.created_at) }}
         </div>
 
         <div v-else class="text-xs">
@@ -123,6 +123,7 @@ function saveShout() {
 
         <button
             v-if="shout.user_id !== auth.user?.id && auth.user?.id"
+            :dusk="'save-shout_' + shout.id"
             class="text-xs font-bold px-1 py-0.5 m-1 border border-black rounded"
             :class="{
                         'bg-gray-200 text-black': ! shout.saved,
@@ -136,9 +137,6 @@ function saveShout() {
         <div>
             This shout has been saved {{ shout.saves_count }} time(s).
         </div>
-
-        <!--shout: {{ shout }}-->
-
     </div>
 
 </template>

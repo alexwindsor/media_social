@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Notifications\FollowNotification;
 use Illuminate\Database\QueryException;
 use App\Services\CheckIfBlockedService;
 use App\Models\Friend;
@@ -21,9 +23,9 @@ class FollowController extends Controller
         $checkIfBlockedService->isBlocked($fields['following_user_id']);
 
         // check that they are not already friends
-        if (Friend::isFriendsWith($fields['following_user_id'])) {
-            return 'You cannot follow a friend';
-        }
+        // if (Friend::isFriendsWith($fields['following_user_id'])) {
+        //     return 'You cannot follow a friend';
+        // }
 
 
         // try to follow them
@@ -46,6 +48,15 @@ class FollowController extends Controller
             })
                 ->where('accepted', 1)
                 ->delete();
+
+            // notify user that someone followed them
+            $recipient = new User();
+            $recipient->setAttribute('id', $fields['following_user_id']);
+            $recipient->exists = true;
+
+            $recipient->notify(new FollowNotification());
+            User::where('id', $fields['following_user_id'])->increment('notifications_count');
+
         }
         catch (QueryException $e) {
             // if it fails for any reason other than they are already following the user, then get the error

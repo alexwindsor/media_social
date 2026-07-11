@@ -42,7 +42,7 @@ const emit = defineEmits([
                 v-else
                 :user="user"
                 @unfriend="emit('unfriend')"
-                @approve-friend-request="emit('approveFriendRequest')"
+                @approve-friend-request="emit('approveFriendRequest', $event)"
                 @cancel-friend-request="emit('cancelFriendRequest')"
                 @send-friend-request="emit('sendFriendRequest')"
                 @follow="emit('follow')"
@@ -89,12 +89,21 @@ const emit = defineEmits([
             </Link>
 
             <Link
-                class="mr-3"
-                :class="{'underline': page === 'edit_profile'}"
                 v-if="auth.user?.id === user.id"
                 :href="base_url + 'edit_profile'"
+                class="mr-3"
+                :class="{'underline': page === 'edit_profile'}"
             >
                 Edit Profile &amp; Preferences
+            </Link>
+
+            <Link
+                v-if="auth.user?.id === user.id"
+                :href="base_url + 'notifications'"
+                class="mr-3"
+                :class="{'underline': page === 'notifications'}"
+            >
+                Notifications
             </Link>
         </div>
 

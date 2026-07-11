@@ -74,7 +74,8 @@ userStore.populateUserRelationshipData()
 
     <Layout title="mediaSocial | Profile">
 
-        userStore.user: {{ userStore.user }}
+        <!--userStore.user: {{ userStore.user }}-->
+
 
         <UserNavigation
             :user="userStore.user"
@@ -94,12 +95,20 @@ userStore.populateUserRelationshipData()
         <div v-if="user.email" class="mb-6 mt-2">{{ user.email }}</div>
 
         <!-- Friends list -->
-        <div v-if="profileStore.friends.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
+        <div
+            v-if="profileStore.friends.length"
+            class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200"
+        >
             {{ user.id === auth.user?.id ? 'Your' : user.username + '\'s' }} friends:
-            <div v-for="friend in profileStore.friends" class="text-base">
+            <div
+                v-for="friend in profileStore.friends"
+                class="text-base"
+                :dusk="'friend_' + friend.id"
+            >
                 <User
                     v-if="friend.relationship !== 'blocked'"
                     :user="friend"
+                    profile_list="friend"
                     @unfriend="profileStore.unfriend(friend.id)"
                     @approve-friend-request="profileStore.approveFriendRequest(friend.id, friend.username, $event)"
                     @cancel-friend-request="profileStore.cancelFriendRequest(friend.id, friend.username, $event)"
@@ -115,10 +124,15 @@ userStore.populateUserRelationshipData()
         <!-- Friend requests received - only for people looking at their own profile -->
         <div v-if="profileStore.friend_requests_received.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
             Friend requests received:
-            <div v-for="friend_request_received in profileStore.friend_requests_received" class="text-base">
+            <div
+                v-for="friend_request_received in profileStore.friend_requests_received"
+                class="text-base"
+                :dusk="'friend_request_received_' + friend_request_received.id"
+            >
                 <User
                     v-if="friend_request_received.relationship !== 'blocked'"
                     :user="friend_request_received"
+                    profile_list="friend_request_received"
                     @approve-friend-request="profileStore.approveFriendRequest(friend_request_received.id, friend_request_received.username, $event)"
                     @follow="profileStore.follow(friend_request_received.id, friend_request_received.username, friend_request_received.relationship)"
                     @unfollow="profileStore.unfollow(friend_request_received.id)"
@@ -131,10 +145,15 @@ userStore.populateUserRelationshipData()
         <!-- Friend requests sent - only for people looking at their own profile -->
         <div v-if="profileStore.friend_requests_sent.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
             Friend requests you have sent:
-            <div v-for="friend_request_sent in profileStore.friend_requests_sent" class="text-base">
+            <div
+                v-for="friend_request_sent in profileStore.friend_requests_sent"
+                class="text-base"
+                :dusk="'friend_request_sent_' + friend_request_sent.id"
+            >
                 <User
                     v-if="friend_request_sent.relationship !== 'blocked'"
                     :user="friend_request_sent"
+                    profile_list="friend_request_sent"
                     @cancel-friend-request="profileStore.cancelFriendRequest(friend_request_sent.id, friend_request_sent.username, $event)"
                     @follow="profileStore.follow(friend_request_sent.id, friend_request_sent.username, friend_request_sent.relationship)"
                     @unfollow="profileStore.unfollow(friend_request_sent.id)"
@@ -147,10 +166,15 @@ userStore.populateUserRelationshipData()
         <!-- Followers -->
         <div v-if="profileStore.followers.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
             People following {{ user.id === auth.user?.id ? 'you' : user.username }}:
-            <div v-for="follower in profileStore.followers" class="text-base">
+            <div
+                v-for="follower in profileStore.followers"
+                class="text-base"
+                :dusk="'follower_' + follower.id"
+            >
                 <User
                     v-if="follower.relationship !== 'blocked'"
                     :user="follower"
+                    profile_list="follower"
                     @unfriend="profileStore.unfriend(follower.id)"
                     @send-friend-request="profileStore.sendFriendRequest(follower.id, follower.username, follower.follower, follower.following)"
                     @approve-friend-request="profileStore.approveFriendRequest(follower.id, follower.username, $event)"
@@ -166,10 +190,15 @@ userStore.populateUserRelationshipData()
         <!-- Following -->
         <div v-if="profileStore.following.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
             People {{ user.id === auth.user?.id ? 'you are' : user.username + ' is' }} following:
-            <div v-for="follows in profileStore.following" class="text-base">
+            <div
+                v-for="follows in profileStore.following"
+                class="text-base"
+                :dusk="'following_' + follows.id"
+            >
                 <User
                     v-if="follows.relationship !== 'blocked'"
                     :user="follows"
+                    profile_list="following"
                     @unfriend="profileStore.unfriend(follows.id)"
                     @send-friend-request="profileStore.sendFriendRequest(follows.id, follows.username, follows.follower, follows.following)"
                     @approve-friend-request="profileStore.approveFriendRequest(follows.id, follows.username, $event)"
@@ -185,9 +214,14 @@ userStore.populateUserRelationshipData()
         <!-- blocked will be empty unless the user is looking at their own profile -->
         <div v-if="profileStore.blocked.length" class="mt-3 text-lg border border-black rounded p-1 w-1/3 bg-gray-200">
             People you have blocked:
-            <div v-for="block in profileStore.blocked" class="text-base">
+            <div
+                v-for="block in profileStore.blocked"
+                class="text-base"
+                :dusk="'blocked_' + block.id"
+            >
                 <User
                     :user="block"
+                    profile_list="blocked"
                     :no_link="true"
                     @unblock="profileStore.blocked = profileStore.blocked.filter(item => item.id !== block.id)"
                     @blocked="profileStore.blocked = profileStore.blocked.filter(item => item.id !== block.id)"

@@ -1,0 +1,249 @@
+
+
+Users:
+
+1   alex    'one'
+2   two     friend request sent
+3   three   friend request received
+4   four    friend
+5   five    friend
+6   six     following & follower
+7   seven   follower
+8   eight   following
+9   nine    I blocked them
+10  ten     they blocked me
+11  random  nothing
+
+
+
+
+<UserNavigation /> is in:
+    <Shouts />
+    <Profile />
+
+
+<User /> is in:
+    <Shout />
+    <Profile />
+    <UserNavigation />
+
+All buttons :
+    send friend request
+    approve friend request
+    cancel friend request
+    unfriend
+    follow
+    unfollow
+    block
+    unblock
+
+
+
+home
+=============
+send friend request
+    nothing
+approve friend request
+    refresh page (to see private posts)
+cancel friend request
+    nothing
+unfriend
+    remove private posts from page
+follow
+    nothing
+unfollow
+    nothing
+block
+    remove all posts from page
+
+
+feed
+=============
+send friend request
+    nothing
+approve friend request
+    refresh page (to see private posts)
+cancel friend request
+    nothing
+unfriend
+    remove all posts from page
+unfollow
+    remove all posts from page
+block
+    remove all posts from page
+
+
+other's shouts *
+=============
+send friend request
+    nothing
+approve friend request
+    refresh page (to see private posts)
+cancel friend request
+    nothing
+unfriend
+    remove private posts from page
+follow
+    nothing
+unfollow
+    nothing
+block
+    redirect to feed page
+
+
+my saved_shouts
+=============
+send friend request
+    nothing
+approve friend request
+    nothing
+cancel friend request
+    nothing
+unfriend
+    remove private posts from page
+follow
+    nothing
+unfollow
+    nothing
+block
+    remove all posts from page
+
+
+other's saved_shouts *
+=============
+send friend request
+    nothing
+approve friend request
+    nothing
+cancel friend request
+    nothing
+unfriend - <UserNavigation />
+    nothing
+unfriend - <Shout />
+    remove private posts from page
+follow
+    nothing
+unfollow
+    nothing
+block - <UserNavigation />
+    redirect to feed page
+block - <Shout />
+    remove all posts from page
+
+
+my profile
+=============
+send friend request
+    add to 'requests received' list
+approve friend request
+    add to 'friends' list
+    remove from 'requests received' list
+    remove from 'I am following' list
+    remove from 'people following me' list
+cancel friend request
+    remove from 'requests sent' list
+unfriend
+    remove from 'friends'
+follow
+   add to 'I am following' list
+unfollow
+   remove from 'I am following' list
+block
+    add to 'blocks' list
+    remove from 'friends' list
+    remove from 'requests received' list
+    remove from 'requests sent' list
+    remove from 'I am following' list
+    remove from 'people following me' list
+unblock
+    remove from 'blocks' list
+
+
+
+other's profile *
+=============
+send friend request
+    nothing
+approve friend request - <UserNavigation />
+    refresh page (to see friends' only info)
+approve friend request - lists
+    nothing
+cancel friend request
+    nothing
+unfriend - <UserNavigation />
+    refresh page (to NOT see friends' only info)
+unfriend - lists
+    nothing
+follow
+    nothing
+unfollow
+    nothing
+block - <UserNavigation />
+    redirect to feed page
+block - lists
+    remove from all lists
+
+* <User> appears in <UserNavigation>
+
+------------------
+screen :
+1920*1080
+
+
+------------------
+notifications :
+
+-someone sent you a friend request
+[
+-someone accepted your friend request
+you accepted someone's friend request
+]
+-someone followed you
+-someone saved your post
+(someone sent you a message)
+
+user_id, user_name, type
+
+    
+
+php :
+
+auth()->user()->notifications;
+auth()->user()->unreadNotifications;
+auth()->user()
+    ->notifications()
+    ->latest()
+    ->get();
+auth()->user()
+    ->unreadNotifications()
+    ->count();
+
+$notification = auth()->user()
+    ->notifications()
+    ->find($id);
+
+$notification->markAsRead();
+
+auth()->user()
+    ->unreadNotifications
+    ->markAsRead();
+
+$notification->delete();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

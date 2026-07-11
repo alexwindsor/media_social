@@ -7,6 +7,7 @@ const Login = () => import('./Pages/Auth/Login.vue')
 const Logout = () => import('./Pages/Auth/Logout.vue')
 const Profile = () => import('./Pages/Profile.vue')
 const Shouts = () => import('./Pages/Shouts.vue')
+const Notifications = () => import('./Pages/Notifications.vue')
 
 const routes = [
     {
@@ -58,6 +59,11 @@ const routes = [
         path: '/user/:username/saved_shouts',
         name: 'savedShouts',
         component: Shouts
+    },
+    {
+        path: '/notifications',
+        name: 'notifications',
+        component: Notifications
     },
 ]
 

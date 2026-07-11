@@ -56,10 +56,7 @@ export const useProfileStore = defineStore('profile', () => {
         else {
             // if a user unfriends someone on their profile page, then refresh the page, because we might need their profile, friends list etc based on their profile settings
             if (id === userStore.user.id) {
-                router.reload({
-                    preserveState: true,
-                    preserveScroll: true,
-                })
+                window.location.reload()
             }
             else {
                 updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], null)
@@ -99,7 +96,6 @@ export const useProfileStore = defineStore('profile', () => {
     }
 
     function approveFriendRequest(id, username, friend_created) {
-
         // if friend_created is null it means that no friends connection was made - the friend request had already been cancelled by the other user
         if (! friend_created) {
             if (userStore.own_page) {
@@ -129,15 +125,11 @@ export const useProfileStore = defineStore('profile', () => {
         }
         else {
             // if a user approves a friend request on their profile page, then refresh the page, because we might need their profile, friends list etc..
-            if (id === userStore.user.id) {
-                router.reload({
-                    preserveState: true,
-                    preserveScroll: true,
-                })
-            }
+            if (id === userStore.user.id) window.location.reload()
             else {
                 updateRelationships(id, ['profile_page', 'friends', 'followers', 'following'], 'friend')
             }
+
         }
     }
 

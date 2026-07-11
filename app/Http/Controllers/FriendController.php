@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Shout;
+use App\Models\User;
+use App\Notifications\FriendAcceptedNotification;
+use App\Notifications\FriendRequestNotification;
 use Illuminate\Database\QueryException;
 use App\Services\CheckIfBlockedService;
 use App\Models\Friend;
@@ -30,10 +33,25 @@ class FriendController extends Controller
                 'friend_user_id' => $fields['friend_user_id'],
                 'accepted' => false
             ]);
+
+            // send notification to user receiving the friend request
+            $recipient = new User();
+            $recipient->setAttribute('id', $fields['friend_user_id']);
+            $recipient->exists = true;
+
+            $recipient->notify(new FriendRequestNotification());
+            User::where('id', $fields['friend_user_id'])->increment('notifications_count');
         }
         catch (QueryException $e) {
+            // if 'send friend request' has been clicked when there is already a row, then update the column to make the friend request accepted, if it isn't already
+            if ($e->getCode() == 23000) {
+                Friend::where('user_id', 2)->where('friend_user_id', 1)
+                    ->update([
+                        'accepted' => 1,
+                    ]);
+            }
             // throw error for any reason other that friends row already exists
-            if ($e->getCode() != 23000) throw $e;
+            else throw $e;
         }
 
     }
@@ -46,20 +64,32 @@ class FriendController extends Controller
         $checkIfBlockedService->isBlocked($fields['friend_user_id']);
 
         $query = Friend::where('user_id', $fields['friend_user_id'])
-            ->where('friend_user_id', auth()->id());
+            ->where('friend_user_id', auth()->id())
+            ->where('accepted', false);
 
         $friend_created = (int) $query->exists();
 
-        $query->update(['accepted' => true]);
+        if ($friend_created) {
+            $query->update(['accepted' => true]);
 
-        // delete any 'follows' row
-        Follow::where(function ($query) use ($fields)  {
-            $query->where('user_id', $fields['friend_user_id'])->where('following_user_id', auth()->id());
-        })
-            ->orWhere(function ($query) use ($fields) {
-                $query->where('user_id', auth()->id())->where('following_user_id', $fields['friend_user_id']);
+            // delete any 'follows' row
+            Follow::where(function ($query) use ($fields)  {
+                $query->where('user_id', $fields['friend_user_id'])->where('following_user_id', auth()->id());
             })
-            ->delete();
+                ->orWhere(function ($query) use ($fields) {
+                    $query->where('user_id', auth()->id())->where('following_user_id', $fields['friend_user_id']);
+                })
+                ->delete();
+
+            // notify user that their friend request was accepted
+            $recipient = User::find($fields['friend_user_id'], ['id', 'username']);
+            $recipient->notify(new FriendAcceptedNotification(auth()->user()));
+            User::where('id', $fields['friend_user_id'])->increment('notifications_count');
+
+            // notification to oneself that you are now friends
+            auth()->user()->notify(new FriendAcceptedNotification($recipient));
+            User::where('id', auth()->id())->increment('notifications_count');
+        }
 
         return $friend_created;
     }

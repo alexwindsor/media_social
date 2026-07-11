@@ -14,79 +14,97 @@ use App\Models\Save;
 class DatabaseSeeder extends Seeder
 {
 
+    private int $num_of_shouts_to_create = 20; // number of users to create shouts for
+
     public function run(): void
     {
 
-        User::factory()->create([
-            'username' => 'alex',
-            'email' => 'alex@test.com',
-        ]);
+        User::factory()->create(['username' => 'alex', 'email' => 'alex@example.com', 'password' => 'password']);
 
-        User::factory(11)->create();
+        $usernames = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+        foreach ($usernames as $username) {
+            User::factory()->create(['username' => $username, 'email' => $username . '@example.com']);
+        }
+
+        User::factory(90)->create();
+
+        echo "- created users\n";
 
         // RELATIONSHIPS:
         // =======================
 
-        // Friends
-        Friend::factory()->create([
-            'user_id' => 1,
-            'friend_user_id' => 4,
-            'accepted' => false
-        ]);
-        Friend::factory()->create([
-            'user_id' => 5,
-            'friend_user_id' => 1,
-            'accepted' => false
-        ]);
+        for ($user_id = 1; $user_id <= 10; $user_id++) {
 
-        Friend::factory()->create([
-            'user_id' => 1,
-            'friend_user_id' => 6,
-            'accepted' => true
-        ]);
-        Friend::factory()->create([
-            'user_id' => 7,
-            'friend_user_id' => 1,
-            'accepted' => true
-        ]);
+            $other_user_id = ($user_id - 1) * 10;
 
-        // Follows
-        Follow::factory()->create([
-            'user_id' => 1,
-            'following_user_id' => 8
-        ]);
-        Follow::factory()->create([
-            'user_id' => 8,
-            'following_user_id' => 1
-        ]);
-        Follow::factory()->create([
-            'user_id' => 9,
-            'following_user_id' => 1
-        ]);
-        Follow::factory()->create([
-            'user_id' => 1,
-            'following_user_id' => 10
-        ]);
+            // Friend request sent
+            Friend::factory()->create([
+                'user_id' => $user_id,
+                'friend_user_id' => $other_user_id + 2,
+                'accepted' => false
+            ]);
+            // Friend request received
+            Friend::factory()->create([
+                'user_id' => $other_user_id + 3,
+                'friend_user_id' => $user_id,
+                'accepted' => false
+            ]);
+            // friend
+            Friend::factory()->create([
+                'user_id' => $user_id,
+                'friend_user_id' => $other_user_id + 4,
+                'accepted' => true
+            ]);
+            // friend
+            Friend::factory()->create([
+                'user_id' => $other_user_id + 5,
+                'friend_user_id' => $user_id,
+                'accepted' => true
+            ]);
+            // following & follower
+            Follow::factory()->create([
+                'user_id' => $user_id,
+                'following_user_id' => $other_user_id + 6
+            ]);
+            Follow::factory()->create([
+                'user_id' => $other_user_id + 6,
+                'following_user_id' => $user_id
+            ]);
+            // follower
+            Follow::factory()->create([
+                'user_id' => $other_user_id + 7,
+                'following_user_id' => $user_id
+            ]);
+            // following
+            Follow::factory()->create([
+                'user_id' => $user_id,
+                'following_user_id' => $other_user_id + 8
+            ]);
+            // blocked them
+            Block::factory()->create([
+                'user_id' => $user_id,
+                'blocked_user_id' => $other_user_id + 9
+            ]);
+            // they blocked
+            Block::factory()->create([
+                'user_id' => $other_user_id + 10,
+                'blocked_user_id' => $user_id
+            ]);
+        }
 
-        Block::factory()->create([
-            'user_id' => 1,
-            'blocked_user_id' => 11
-        ]);
-        Block::factory()->create([
-            'user_id' => 12,
-            'blocked_user_id' => 1
-        ]);
-
+        echo "- created relationships\n";
 
         // make shouts
-        for ($user_id = 1; $user_id <= 12; $user_id++) {
+        for ($user_id = 1; $user_id <= $this->num_of_shouts_to_create; $user_id++) {
             $num_of_shouts = rand(10, 40);
             Shout::factory($num_of_shouts)->create(['user_id' => $user_id]);
         }
 
+        echo "- created shouts\n";
 
         // make saves
-        for ($user_id = 1; $user_id <= 12; $user_id++) {
+        for ($user_id = 1; $user_id <= $this->num_of_shouts_to_create; $user_id++) {
             // get all shouts that the user can see
             $shouts = Shout::getShouts($user_id)->get();
 
@@ -108,6 +126,8 @@ class DatabaseSeeder extends Seeder
                 }
             }
         }
+
+        echo "- created saves\n";
 
 
 

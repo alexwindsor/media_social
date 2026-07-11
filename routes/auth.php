@@ -67,11 +67,12 @@ Route::post('/reset-password/', [ResetPasswordController::class, 'updatePassword
 
 // edit profile
 Route::get('/edit_profile', [UserController::class, 'edit'])
-    ->middleware('auth')->name('edit_profile');
+    ->middleware('auth', 'verified')->name('edit_profile');
 
 Route::put('/update_profile', [UserController::class, 'update'])
-    ->middleware('auth');
+    ->middleware('auth', 'verified');
 
 
 // delete account
-Route::put('/delete_account', [UserController::class, 'destroy'])->middleware('auth');
+Route::put('/delete_account', [UserController::class, 'destroy'])
+    ->middleware('auth');

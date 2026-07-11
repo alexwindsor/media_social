@@ -31,6 +31,7 @@
                 Username:
                 <br>
                 <input
+                    dusk="username"
                     type="text"
                     v-model="form.username"
                     class="block w-full border-2 border-black rounded p-1 text-black"
@@ -45,12 +46,13 @@
                 Email:
                 <br>
                 <input
+                    dusk="email"
                     type="email"
-                        v-model="form.email"
-                        class="block w-full border-2 border-black rounded p-1 text-black"
-                        maxlength="96"
-                        minlength="3"
-                        required
+                    v-model="form.email"
+                    class="block w-full border-2 border-black rounded p-1 text-black"
+                    maxlength="96"
+                    minlength="3"
+                    required
                 >
                 <div v-if="errors.email" class="text-xs text-red-500">{{ errors.email }}</div>
             </div>
@@ -59,6 +61,7 @@
                 Password:
                 <br>
                 <input
+                    dusk="password"
                     type="password"
                     v-model="form.password"
                     class="block w-full border-2 border-black rounded p-1 text-black"
@@ -73,6 +76,7 @@
                 Confirm Password:
                 <br>
                 <input
+                    dusk="password_confirmation"
                     type="password"
                     v-model="form.password_confirmation"
                     class="block w-full border-2 border-black rounded p-1 text-black"

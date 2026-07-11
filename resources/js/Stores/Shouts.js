@@ -104,14 +104,13 @@ export const useShoutsStore = defineStore('shouts', () => {
     }
 
     function handleApproveFriendRequest(id) {
-        // we refresh the page to see any private shouts that would be visible, unless we are on a saved_shouts page
-        if (page.value !== 'saved_shouts') {
-            router.reload({
-                preserveState: true,
-                preserveScroll: true,
-            })
-        }
+
         users.value[id].relationship = 'friend'
+        users.value[id].following = 0
+        users.value[id].follower = 0
+
+        // we refresh the page to see any private shouts that would be visible, unless we are on a saved_shouts page
+        if (page.value !== 'saved_shouts') router.reload()
     }
 
     function handleUnfollow(id) {
@@ -135,7 +134,7 @@ export const useShoutsStore = defineStore('shouts', () => {
 
     return {
         shouts, users, removed_user_ids, page,
-        addShout, getUsers, removePrivateShouts, removeShoutsAndUser, handleUnfriend, handleApproveFriendRequest, handleUnfollow, handleBlock
+        addShout, getUsers, handleUnfriend, handleApproveFriendRequest, handleUnfollow, handleBlock
     }
 
 

@@ -21,7 +21,7 @@ return new class extends Migration
 
         DB::statement("
             ALTER TABLE follows
-            ADD UNIQUE KEY unique_friend_pair (user_id, following_user_id),
+            ADD UNIQUE KEY unique_follow_pair (user_id, following_user_id),
             ADD CONSTRAINT chk_follows_no_self CHECK (user_id <> following_user_id)
         ");
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\ShoutController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -11,7 +12,7 @@ Route::get('/', [ShoutController::class, 'index'])
 
 Route::get('/shouts', [ShoutController::class, 'feed'])
     ->name('feed')
-    ->middleware('auth');
+    ->middleware('auth', 'verified');
 
 require __DIR__ . '/auth.php';
 
@@ -19,17 +20,20 @@ Route::get('/user/{user_name}', [UserController::class, 'show']);
 Route::get('/user/{user_name}/shouts/', [ShoutController::class, 'showUserShouts']);
 Route::get('/user/{user_name}/saved_shouts/', [ShoutController::class, 'savedShouts']);
 
+Route::get('/notifications', [NotificationsController::class, 'show'])
+    ->middleware('auth', 'verified')->name('notifications');
 
 
 /*
 --------------------------------
 To Do
 ========
-- fix <User> relationships actions : complete all testing, including cross-tab testing
-- notifications
-- new tests - vue tests?
+- learn web sockets !
+- messages
+
 - css overhaul
 - recursive comments
+
 ...
 - groups
 - portfolio

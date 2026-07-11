@@ -12,9 +12,6 @@ class UserPreferenceFactory extends Factory
 
     public function definition(): array
     {
-
-        // protected $model = User::class;
-
         return [];
     }
 

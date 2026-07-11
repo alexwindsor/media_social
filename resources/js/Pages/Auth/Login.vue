@@ -1,7 +1,7 @@
 <script setup>
     import { Head, router } from '@inertiajs/vue3';
     import Layout from '@/Components/Layout.vue'
-    import { reactive, ref } from 'vue'
+    import { reactive, ref, onMounted } from 'vue'
     import { base_url } from '@/base_url.js'
 
     const props = defineProps({
@@ -31,6 +31,12 @@
         remember: false,
         forgot_password: props.forgot_password
     });
+
+    const username_email = ref(null)
+
+    onMounted(() => {
+        username_email.value.focus()
+    })
 
     function submit() {
 
@@ -92,6 +98,8 @@
                         {{ form.forgot_password ? '' : 'Username or ' }}Email:
                         <br>
                         <input
+                            dusk="username_email"
+                            ref="username_email"
                             type="text"
                             v-model="form.username_email"
                             class="block w-full border-2 border-black rounded p-1 text-black"
@@ -111,6 +119,7 @@
                         Password:
                         <br>
                         <input
+                            dusk="password"
                             type="password"
                             v-model="form.password"
                             class="block w-full border-2 rounded p-1 text-black"
@@ -151,6 +160,7 @@
                     </div>
 
                     <button
+                        name="submit"
                         class="border-2 border-black rounded py-1 px-5 mt-2 text-black text-2xl"
                         type="submit"
                     >

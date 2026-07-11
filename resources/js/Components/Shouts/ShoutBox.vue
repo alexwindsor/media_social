@@ -41,17 +41,18 @@ function submit() {
 <template>
     <div>
         <textarea
+            dusk="shout_box"
             v-model="shout_text"
             maxlength="2000"
             class="block border border-black rounded p-1 m-1"
         />
 
         <label class="block">
-            <input type="checkbox" v-model="private_shout">
+            <input dusk="private_shout" type="checkbox" v-model="private_shout">
             Visible to friends only ?
         </label>
 
-        <button class="block border border-black rounded p-1 m-1" @click="submit">
+        <button dusk="submit" class="block border border-black rounded p-1 m-1" @click="submit">
             Shout !
         </button>
     </div>

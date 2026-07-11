@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Friend;
-use Illuminate\Http\Request;
+use App\Models\User;
+use App\Notifications\ShoutSavedNotification;
 use App\Services\CheckIfBlockedService;
 use App\Models\Save;
 use App\Models\Shout;
@@ -41,6 +42,13 @@ class SaveController extends Controller
             ]);
             if ($save->wasRecentlyCreated) {
                 $shout->increment('saves_count');
+
+                // notify owner that their shout was saved
+                $recipient = new User();
+                $recipient->setAttribute('id', $shout->user_id);
+                $recipient->exists = true;
+                $recipient->notify(new ShoutSavedNotification(['shout_id' => $shout->id]));
+                User::where('id', $shout->user_id)->increment('notifications_count');
             }
         });
 
