@@ -23,9 +23,9 @@ class FollowController extends Controller
         $checkIfBlockedService->isBlocked($fields['following_user_id']);
 
         // check that they are not already friends
-        // if (Friend::isFriendsWith($fields['following_user_id'])) {
-        //     return 'You cannot follow a friend';
-        // }
+        if (Friend::isFriendsWith($fields['following_user_id'])) {
+            return 'You cannot follow a friend';
+        }
 
 
         // try to follow them
@@ -36,18 +36,18 @@ class FollowController extends Controller
             ]);
 
             // then delete any 'friends' row
-            Friend::where(function ($query) use ($fields) {
-                $query->where(function ($q) use ($fields) {
-                    $q->where('user_id', auth()->id())
-                        ->where('friend_user_id', $fields['following_user_id']);
-                })
-                    ->orWhere(function ($q) use ($fields) {
-                        $q->where('user_id', $fields['following_user_id'])
-                            ->where('friend_user_id', auth()->id());
-                    });
-            })
-                ->where('accepted', 1)
-                ->delete();
+            // Friend::where(function ($query) use ($fields) {
+            //     $query->where(function ($q) use ($fields) {
+            //         $q->where('user_id', auth()->id())
+            //             ->where('friend_user_id', $fields['following_user_id']);
+            //     })
+            //         ->orWhere(function ($q) use ($fields) {
+            //             $q->where('user_id', $fields['following_user_id'])
+            //                 ->where('friend_user_id', auth()->id());
+            //         });
+            // })
+            //     ->where('accepted', 1)
+            //     ->delete();
 
             // notify user that someone followed them
             $recipient = new User();

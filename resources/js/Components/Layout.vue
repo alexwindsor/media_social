@@ -26,17 +26,21 @@ defineProps({
         </h1>
         <div class="text-sm">Welcome {{ auth.user?.username ?? 'STRANGER' }}</div>
 
-        <h2 class="text-3xl">{{ title }}</h2>
-
         <div class="grid grid-cols-6">
             <div class="col-span-5 text-sm m-3">
                 <Navigation />
             </div>
 
-            <div class="col-span-1 m-3">
+            <div
+                v-if="auth.user?.email_verified_at"
+                class="col-span-1 m-3"
+            >
                 <NotificationsWidget />
             </div>
+
         </div>
+
+        <h2 class="text-3xl">{{ title }}</h2>
 
 
 

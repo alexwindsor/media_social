@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { usePage } from '@inertiajs/vue3'
 import { useProfileStore } from '@/Stores/Profile.js'
 
 // This represents a particular user whose pages we are looking at, like Shouts or Profile. They may be the same user as the person logged in.

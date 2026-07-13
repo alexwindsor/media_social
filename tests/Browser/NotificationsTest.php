@@ -32,19 +32,26 @@ class NotificationsTest extends DuskTestCase
             $browser2->scrollIntoView('@user-toggle_1');
             $browser2->click('@user-toggle_1');
 
+            // user2 follows user1
             $browser2->click('@follow_1');
             Sleep::for(1)->seconds();
+            // user2 sends user1 a friend request
             $browser2->click('@send-friend-request_1');
 
             $browser1->refresh();
 
+            Sleep::for(30)->minutes();
+
+            // user1 sees the two notifications
             $browser1->scrollIntoView('@notifications-widget-open');
             $browser1->click('@notifications-widget-open');
 
+            // user1 accepts user2's friend request
             $browser1->scrollIntoView('@user-toggle_2');
             $browser1->click('@user-toggle_2');
             $browser1->click('@accept-friend-request_2');
 
+            // user2 saves user1's two shouts
             $browser2->refresh();
             $browser2->scrollIntoView('@save-shout_3');
             $browser2->click('@save-shout_3');

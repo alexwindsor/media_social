@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email', 96)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password', 255);
-            $table->integer('notifications_count')->default(0);
+            $table->unsignedInteger('notifications_count')->default(0);
             $table->rememberToken();
             $table->timestamps();
         });
