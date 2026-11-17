@@ -150,6 +150,7 @@
 
                         <label class="block">
                             <input
+                                dusk="forgot_password_checkbox"
                                 type="checkbox"
                                 v-model="form.forgot_password"
                                 class="mr-3 border border-black"
@@ -160,6 +161,7 @@
                     </div>
 
                     <button
+                        dusk="submit"
                         name="submit"
                         class="border-2 border-black rounded py-1 px-5 mt-2 text-black text-2xl"
                         type="submit"

@@ -1,30 +1,46 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\Group;
 use App\Models\Shout;
 use App\Models\User;
 use App\Models\Friend;
 use App\Models\Block;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Illuminate\Http\Request;
 
 class ShoutController extends Controller
 {
-    // all public shouts if not logged in
-    public function index(): \Inertia\Response
+    // all public shouts for home page
+    public function index(Request $request): \Inertia\Response
     {
+        $shouts = Shout::getShouts()
+            ->applySearchFilters(
+                $request->input('search_shouts'),
+                $request->input('search_users')
+            )
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Shouts', [
-            'shouts' => Inertia::scroll(Shout::getShouts()->paginate(10))
+            'shouts' => Inertia::scroll($shouts),
         ]);
     }
 
     // feed - shouts from friends and people being followed
-    public function feed(): \Inertia\Response
+    public function feed(Request $request): \Inertia\Response
     {
+        $shouts = Shout::getShoutsFeed()
+            ->applySearchFilters(
+                $request->input('search_shouts'),
+                $request->input('search_users')
+            )
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Shouts', [
-            'shouts' => Inertia::scroll(Shout::getShoutsFeed()->paginate(10)),
+            'shouts' => Inertia::scroll($shouts),
             'page' => 'feed'
         ]);
     }
@@ -40,7 +56,7 @@ class ShoutController extends Controller
     }
 
     // shouts from a particular user
-    public function showUserShouts(string $username): \Inertia\Response|\Illuminate\Http\RedirectResponse
+    public function showUserShouts(string $username, Request $request): \Inertia\Response|\Illuminate\Http\RedirectResponse
     {
         $authId = auth()->id();
 
@@ -70,28 +86,22 @@ class ShoutController extends Controller
             ];
         }
 
-        $private = 0;
-
-        // if you are looking at your own page
-        if ($authId === $user->id) $private = 1;
-
-        // if you are logged in and not looking at your own page, check to see if you are friends
-        elseif ($authId && Friend::isFriendsWith($user->id)) $private = 1;
+        $shouts = Shout::getShoutsByUser($user->id)
+            ->applySearchFilters($request->input('search_shouts'), null)
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('Shouts', [
-            'shouts' => Inertia::scroll(
-                Shout::getShoutsByUser($user, $authId, $private)
-                    ->latest()
-                    ->paginate(10)
-            ),
+            'shouts' => Inertia::scroll($shouts),
             'user' => $user,
             'page' => 'user_shouts'
         ]);
+
     }
 
 
     // show all the shouts that are saved by a particular user
-    public function savedShouts(string $username) {
+    public function savedShouts(string $username, Request $request) {
 
         $authId = auth()->id();
 
@@ -118,8 +128,13 @@ class ShoutController extends Controller
         $user->username = $username;
         $user->show_saves = 1;
 
+        $shouts = Shout::getSavedShouts($user->id)
+            ->applySearchFilters($request->input('search_shouts'), $request->input('search_users'))
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Shouts', [
-            'shouts' => Inertia::scroll(Shout::getSavedShouts($user->id)->paginate(10)),
+            'shouts' => Inertia::scroll($shouts),
             'user' => $user,
             'page' => 'saved_shouts'
         ]);
@@ -133,24 +148,85 @@ class ShoutController extends Controller
         $fields = request()->validate([
             'shout_text' => ['required', 'string', 'min:1', 'max:2000'],
             'private_shout' => ['required', 'boolean'],
+            'group_id' => ['sometimes', 'nullable', 'integer']
         ]);
+
+        // if the shout is for a group then the private field of the shout will be the same as the private field of the group
+        if (!empty($fields['group_id'])) {
+            $private = Group::where('id', $fields['group_id'])->value('private');
+            $group_id = $fields['group_id'];
+        }
+        else {
+            $private = $fields['private_shout'];
+            $group_id = null;
+        }
 
         $shout = Shout::create([
             'user_id' => auth()->id(),
-            'private' => $fields['private_shout'],
+            'private' => $private,
             'text' => $fields['shout_text'],
+            'group_id' => $group_id
         ]);
 
         return ['id' => $shout->id, 'created_at' => date('Y-m-d H:i:s', time())];
     }
 
-    public function destroy() {
+    public function makePublic(): void
+    {
 
         $field = request()->validate(['shout_id' => ['required', 'integer']]);
 
         Shout::whereKey($field['shout_id'])
             ->where('user_id', auth()->id())
-            ->delete();
+            ->update(['private' => false]);
+    }
+
+    public function makePrivate(): void
+    {
+
+        $field = request()->validate(['shout_id' => ['required', 'integer']]);
+
+        Shout::whereKey($field['shout_id'])
+            ->where('user_id', auth()->id())
+            ->update(['private' => true]);
+    }
+
+
+
+    public function destroy() {
+
+        $fields = request()->validate([
+            'shout_id' => ['required', 'integer'],
+            'group_id' => ['nullable', 'sometimes', 'integer'],
+            'group_role' => ['nullable', 'sometimes', 'string', Rule::in(['admin', 'owner', 'subscriber'])]
+        ]);
+
+        $deleted = 0;
+
+        if (empty($fields['group_id']) || ! empty($fields['group_id']) && $fields['group_role'] === 'subscriber') {
+            $deleted = Shout::whereKey($fields['shout_id'])
+                ->where('user_id', auth()->id())
+                ->delete();
+        }
+
+        elseif (! empty($fields['group_id']) && $fields['group_role'] === 'owner') {
+            $deleted = Shout::whereKey($fields['shout_id'])
+                ->whereHas('group', function ($query) {
+                    $query->where('owner_id', auth()->id());
+                })
+                ->delete();
+        }
+
+        elseif (! empty($fields['group_id']) && $fields['group_role'] === 'admin') {
+            $deleted = Shout::whereKey($fields['shout_id'])
+                ->whereHas('group.admins', function ($query) {
+                    $query->where('user_id', auth()->id());
+                })
+                ->delete();
+        }
+
+        if ($deleted !== 1) abort(403);
+
     }
 
 

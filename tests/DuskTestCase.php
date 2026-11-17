@@ -36,8 +36,6 @@ abstract class DuskTestCase extends BaseTestCase
     protected function driver(): RemoteWebDriver
     {
 
-        // dd($this->hasHeadlessDisabled());
-
         $options = (new ChromeOptions)->addArguments(collect([
             '--start-maximized',
             '--disable-search-engine-choice-screen',

@@ -11,13 +11,14 @@ import relativeTime from 'dayjs/plugin/relativeTime.js'
 import { useUserStore } from '@/Stores/User.js'
 import { useProfileStore } from '@/Stores/Profile.js'
 
+import { onMounted, onUnmounted } from 'vue'
+
 dayjs.extend(relativeTime)
 
 const auth = usePage().props.auth
 
 const profileStore = useProfileStore()
 const userStore = useUserStore()
-
 
 const props = defineProps({
     user: {
@@ -54,6 +55,9 @@ const props = defineProps({
     },
 })
 
+// console.log('props.user ' + JSON.stringify(props.user))
+// console.log('props.relationships ' + JSON.stringify(props.relationships))
+
 userStore.user = props.user
 userStore.own_page = props.user.id === auth?.user?.id
 profileStore.relationships = props.relationships
@@ -66,16 +70,65 @@ profileStore.blocked = props.blocked
 
 userStore.populateUserRelationshipData()
 
+onMounted(() => {
+
+    if (! auth.user) return
+
+    Echo.private(`users.${auth.user.id}`)
+        .listen('.friend-request-received', (e) => {
+            profileStore.sentReceivedFriendRequest(e.friend_request_user_id, 'received')
+        })
+        .listen('.friend-request-sent', (e) => {
+            profileStore.sentReceivedFriendRequest(e.friend_request_user_id, 'sent')
+        })
+        .listen('.friend-request-cancelled', (e) => {
+            profileStore.friendRequestCancelled(e.friend_request_cancelled_user_id)
+        })
+        .listen('.friend-request-accepted', (e) => {
+            profileStore.friendRequestApproved(e.friend_request_accepted_user_id)
+        })
+        .listen('.unfriended', (e) => {
+            profileStore.unfriended(e.unfriended_user_id)
+        })
+        .listen('.followed', (e) => {
+            profileStore.followed(e.followed_user_id)
+        })
+        .listen('.unfollowed', (e) => {
+            profileStore.unfollowed(e.unfollowed_user_id)
+        })
+        .listen('.blocked', (e) => {
+            profileStore.block(e.blocker_user_id, null, true)
+        })
+})
+
+onUnmounted(() => {
+    if (! auth.user) return
+    Echo.leave(`users.${auth.user.id}`)
+})
+
 </script>
 
 <template>
 
-    <Head title="mediaSocial | Profile" />
-
     <Layout title="mediaSocial | Profile">
+        <!--
+        <pre>
+            userStore.user: {{ userStore.user }}
 
-        <!--userStore.user: {{ userStore.user }}-->
+            friends: {{ profileStore.friends }}
 
+            friend_requests_received: {{ profileStore.friend_requests_received }}
+
+            friend_requests_sent: {{ profileStore.friend_requests_sent }}
+
+            followers: {{ profileStore.followers }}
+
+            following: {{ profileStore.following }}
+
+            blocked: {{ profileStore.blocked }}
+
+        </pre>
+        -->
 
         <UserNavigation
             :user="userStore.user"
@@ -240,6 +293,8 @@ userStore.populateUserRelationshipData()
             {{ user.text }}
         </div>
     </Layout>
+
+    <Head title="mediaSocial | Profile" />
 </template>
 
 <style scoped>

@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::create('user_preferences', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id');
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
             $table->tinyInteger('shouts_privacy_default')->default(0); // 0 = friends only (private), 1 = everyone (public)
             $table->tinyInteger('show_email')->default(0); // 0 = no, 1 = friends only, 2 = everyone
             $table->tinyInteger('show_profile')->default(1); // 0 = friends only, 1 = everyone

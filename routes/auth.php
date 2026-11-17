@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -41,7 +42,8 @@ Route::get('/verify_email', function () {
 Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
     if (auth()->user()->hasVerifiedEmail()) return redirect('/');
     $request->fulfill();
-    return redirect('/');
+    $username = auth()->user()->username;
+    return redirect('/edit_profile?just_registered');
 })->middleware(['auth', 'signed'])->name('verification.verify');
 
 Route::post('/email/verification-notification', function (Request $request) {

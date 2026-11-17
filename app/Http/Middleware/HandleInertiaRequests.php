@@ -39,8 +39,15 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => fn () => $request->user(), // current logged-in user
+                'user' => fn () => $request->user(),
             ],
         ]);
+
+
+
+
+
+
+
     }
 }

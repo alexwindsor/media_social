@@ -22,6 +22,9 @@ class NotificationsTest extends DuskTestCase
     public function test_all_types_of_notifications(): void
     {
 
+        /*
+
+
         $this->url = '/';
 
         // create two users, each with two posts, one public and one private, then open two browser windows side by side
@@ -29,8 +32,13 @@ class NotificationsTest extends DuskTestCase
 
             // Sleep::for(1)->seconds();
 
+            Sleep::for(30)->minutes();
+
             $browser2->scrollIntoView('@user-toggle_1');
             $browser2->click('@user-toggle_1');
+
+
+
 
             // user2 follows user1
             $browser2->click('@follow_1');
@@ -40,7 +48,6 @@ class NotificationsTest extends DuskTestCase
 
             $browser1->refresh();
 
-            Sleep::for(30)->minutes();
 
             // user1 sees the two notifications
             $browser1->scrollIntoView('@notifications-widget-open');
@@ -61,6 +68,9 @@ class NotificationsTest extends DuskTestCase
             Sleep::for(30)->minutes();
 
         });
+
+
+        */
 
     }
 

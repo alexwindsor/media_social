@@ -44,7 +44,6 @@ class ShoutSavedNotification extends Notification
         ]);
 
         if ($user_data['show_saves']) {
-            $this->data['sender_id'] = auth()->id();
             $this->data['sender_username'] = auth()->user()->username;
         }
 

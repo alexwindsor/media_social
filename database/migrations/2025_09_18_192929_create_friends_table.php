@@ -14,8 +14,12 @@ return new class extends Migration
     {
         Schema::create('friends', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id');
-            $table->foreignId('friend_user_id');
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
+            $table->foreignId('friend_user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
             $table->boolean('accepted');
             $table->timestamp('created_at')->useCurrent();
         });

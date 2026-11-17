@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Notifications\FollowNotification;
 use Illuminate\Database\QueryException;
 use App\Services\CheckIfBlockedService;
+use App\Models\User;
 use App\Models\Friend;
 use App\Models\Follow;
+use App\Notifications\FollowNotification;
+use App\Events\NotificationCountUpdated;
+use App\Events\Followed;
+use App\Events\Unfollowed;
 
 class FollowController extends Controller
 {
@@ -49,14 +52,9 @@ class FollowController extends Controller
             //     ->where('accepted', 1)
             //     ->delete();
 
-            // notify user that someone followed them
-            $recipient = new User();
-            $recipient->setAttribute('id', $fields['following_user_id']);
-            $recipient->exists = true;
 
-            $recipient->notify(new FollowNotification());
-            User::where('id', $fields['following_user_id'])->increment('notifications_count');
-
+            // broadcast to both users' browsers that we're following them
+            broadcast(new Followed(auth()->id(), $fields['following_user_id']));
         }
         catch (QueryException $e) {
             // if it fails for any reason other than they are already following the user, then get the error
@@ -65,6 +63,7 @@ class FollowController extends Controller
 
         return null;
     }
+
 
     public function destroy(CheckIfBlockedService $checkIfBlockedService): void
     {
@@ -77,6 +76,46 @@ class FollowController extends Controller
         Follow::where('user_id', auth()->id())
             ->where('following_user_id', $fields['following_user_id'])
             ->delete();
+
+        // broadcast to oneself and the unfollowed user that we're not following them anymore
+        broadcast(new Unfollowed(auth()->id(), $fields['following_user_id']));
+
     }
+
+    // if a user is followed by or receives a friend request from someone when they are on their own profile page,
+    // we need to retrieve the username and relationship data so that user can be added to the list
+    /*public function getUsernameAndRelationships() : array
+    {
+
+        $fields = request()->validate(
+            [
+                'user_id' => ['required', 'integer'],
+                'data' => ['required', 'string']
+            ]);
+
+        $follower_id = $fields['user_id'];
+        $auth_id = auth()->id();
+
+        return User::query()
+            ->select(
+                'users.username',
+                'friends.user_id',
+                'friends.friend_user_id'
+            )
+            ->leftJoin('friends', function ($join) use ($follower_id, $auth_id) {
+                $join->where(function ($query) use ($follower_id, $auth_id) {
+                    $query->where('friends.user_id', $auth_id)
+                        ->where('friends.friend_user_id', $follower_id);
+                })->orWhere(function ($query) use ($follower_id, $auth_id) {
+                    $query->where('friends.friend_user_id', $auth_id)
+                        ->where('friends.user_id', $follower_id);
+                });
+            })
+            ->where('users.id', $follower_id)
+            ->first()
+            ?->toArray();
+
+    }*/
+
 
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Relationships;
+namespace Tests\Feature\Shouts;
 
 use App\Models\Friend;
 use App\Models\Save;
@@ -10,7 +10,7 @@ use Tests\TestCase;
 use App\Models\User;
 use App\Models\Shout;
 
-class SavesTest extends TestCase
+class SavedShoutsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -86,7 +86,7 @@ class SavesTest extends TestCase
         $response = $this->actingAs($user2)->post('/api/shout/save', [
             'shout_id' => $shout2->id
         ]);
-        $response->assertStatus(200);
+        $response->assertStatus(403);
 
         // assert that no save row was created
         $this->assertDatabaseMissing('saves', [

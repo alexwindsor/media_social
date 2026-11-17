@@ -9,8 +9,17 @@ import NotificationsWidget from '@/Components/NotificationsWidget.vue'
 const auth = usePage().props.auth
 
 defineProps({
-    title: String
+    title: {
+        type: String,
+        default: null
+    },
+    page: {
+        type: String,
+        default: null
+    }
 })
+
+
 
 </script>
 
@@ -27,13 +36,13 @@ defineProps({
         <div class="text-sm">Welcome {{ auth.user?.username ?? 'STRANGER' }}</div>
 
         <div class="grid grid-cols-6">
-            <div class="col-span-5 text-sm m-3">
+            <div class="col-span-3 text-sm m-3">
                 <Navigation />
             </div>
 
             <div
-                v-if="auth.user?.email_verified_at"
-                class="col-span-1 m-3"
+                v-if="auth.user?.email_verified_at && page !== 'notifications'"
+                class="col-span-3 m-3"
             >
                 <NotificationsWidget />
             </div>

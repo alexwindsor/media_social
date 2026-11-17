@@ -87,7 +87,12 @@ class UserPreferenceController extends Controller
         $field = request()->validate(['value' => ['required', 'integer', 'min:0', 'max:2']]);
 
         // extra check to see that these fields are 0 or 1
-        if (in_array($preference, ['user_preferences.shouts_privacy_default', 'user_preferences.show_profile', 'user_preferences.show_followers', 'user_preferences.show_following']) && $field['value'] > 1) {
+        if (in_array($preference, [
+            'user_preferences.shouts_privacy_default',
+            'user_preferences.show_profile',
+            'user_preferences.show_followers',
+            'user_preferences.show_following'
+            ]) && $field['value'] > 1) {
             return;
         }
 

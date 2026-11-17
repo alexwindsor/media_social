@@ -35,8 +35,20 @@ const emit = defineEmits([
 
     <div class="bg-purple-100 p-1.5 rounded">
 
+        <!--user: {{ user }}-->
+
         <div class="text-3xl mb-3">
-            <span v-if="user?.id === auth.user?.id">You</span>
+            <span v-if="user?.id === auth.user?.id">
+                You
+                <img
+                    class="m-3 block"
+                    width="50"
+                    :src="'/storage/profile_images/' + user.username + '.jpg'"
+                    @error="$event.target.src='/storage/profile_images/generic.jpg'"
+                >
+            </span>
+
+
 
             <User
                 v-else
@@ -58,53 +70,53 @@ const emit = defineEmits([
                 class="mr-3"
                 :class="{'underline': page === 'profile'}"
                 :href="base_url + 'user/' + user.username"
-            >
-                Profile
-            </Link>
+            >Profile</Link>
 
             <Link
                 class="mr-3"
                 :class="{'underline': page === 'user_shouts'}"
                 :href="base_url + 'user/' + user.username + '/shouts'"
-            >
-                Shouts
-            </Link>
-
-            <!--
-            <Link
-                class="mr-3"
-                :href="base_url + 'user/' + user.username + '/portfolio'"
-            >
-                Portfolio
-            </Link> |
-            -->
+            >Shouts</Link>
 
             <Link
                 v-if="user.show_saves"
                 class="mr-3"
                 :class="{'underline': page === 'saved_shouts'}"
                 :href="base_url + 'user/' + user.username + '/saved_shouts'"
-            >
-                Saved Shouts
-            </Link>
+            >Saved Shouts</Link>
 
             <Link
-                v-if="auth.user?.id === user.id"
-                :href="base_url + 'edit_profile'"
                 class="mr-3"
-                :class="{'underline': page === 'edit_profile'}"
-            >
-                Edit Profile &amp; Preferences
-            </Link>
+                :href="base_url + 'user/' + user.username + '/media'"
+            >Media</Link>
+
+            <Link
+                :href="base_url + 'user/' + user.username + '/trees'"
+                class="mr-3"
+                :class="{'underline': page === 'trees'}"
+            >Trees</Link>
 
             <Link
                 v-if="auth.user?.id === user.id"
                 :href="base_url + 'notifications'"
                 class="mr-3"
                 :class="{'underline': page === 'notifications'}"
-            >
-                Notifications
-            </Link>
+            >Notifications</Link>
+
+            <Link
+                v-if="auth.user?.id === user.id"
+                :href="base_url + 'messages'"
+                class="mr-3"
+                :class="{'underline': page === 'messages'}"
+            >Messages</Link>
+
+            <Link
+                v-if="auth.user?.id === user.id"
+                :href="base_url + 'edit_profile'"
+                class="mr-3"
+                :class="{'underline': page === 'edit_profile'}"
+            >Edit Profile &amp; Preferences</Link>
+
         </div>
 
 

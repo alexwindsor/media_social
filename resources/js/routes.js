@@ -8,6 +8,10 @@ const Logout = () => import('./Pages/Auth/Logout.vue')
 const Profile = () => import('./Pages/Profile.vue')
 const Shouts = () => import('./Pages/Shouts.vue')
 const Notifications = () => import('./Pages/Notifications.vue')
+const Messages = () => import('./Pages/Messages.vue')
+const Trees = () => import('./Pages/Trees.vue')
+const Media = () => import('./Pages/Media.vue')
+const Groups = () => import('./Pages/Groups.vue')
 
 const routes = [
     {
@@ -64,6 +68,46 @@ const routes = [
         path: '/notifications',
         name: 'notifications',
         component: Notifications
+    },
+    {
+        path: '/messages',
+        name: 'messages',
+        component: Messages
+    },
+    {
+        path: '/messages/:username',
+        name: 'conversation',
+        component: Messages
+    },
+    {
+        path: '/user/:username/trees',
+        name: 'trees',
+        component: Trees
+    },
+    {
+        path: '/user/:username/trees/:slug',
+        name: 'tree',
+        component: Trees
+    },
+    {
+        path: '/user/:username/trees/:slug/:tree_item_id',
+        name: 'tree_item',
+        component: Trees
+    },
+    {
+        path: '/user/:username/media',
+        name: 'media',
+        component: Media
+    },
+    {
+        path: '/groups',
+        name: 'groups',
+        component: Groups
+    },
+    {
+        path: '/groups/:name',
+        name: 'group',
+        component: Shouts
     },
 ]
 

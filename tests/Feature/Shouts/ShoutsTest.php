@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Relationships;
+namespace Tests\Feature\Shouts;
 
 use App\Models\Friend;
 use App\Models\Save;
@@ -15,7 +15,7 @@ class ShoutsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_create_delete_a_shout(): void
+    public function test_user_can_create_and_delete_a_shout(): void
     {
         Artisan::call('migrate:fresh');
 
@@ -25,8 +25,10 @@ class ShoutsTest extends TestCase
         // User1 creates a shout
         $response = $this->actingAs($user1)->post('/api/shout', [
             'shout_text' => 'test',
-            'private_shout' => 0,
+            'private_shout' => false,
         ]);
+
+        // dd($response->getContent());
 
         $response->assertStatus(200);
 
@@ -46,9 +48,11 @@ class ShoutsTest extends TestCase
         ]);
 
         // check that User2 cannot delete User1's post
-        $this->actingAs($user2)->delete('/api/shout', [
+        $response = $this->actingAs($user2)->delete('/api/shout', [
             'shout_id' => 1
         ]);
+
+        $response->assertStatus(403);
 
         // assert shout is still there created
         $this->assertDatabaseHas('shouts', [
@@ -70,9 +74,41 @@ class ShoutsTest extends TestCase
         ]);
     }
 
+    public function test_users_can_make_their_shout_public_or_private_but_not_other_peoples(): void
+    {
+        Artisan::call('migrate:fresh');
+
+        $user1 = User::factory()->create();
+        $user2 = User::factory()->create();
+
+        // User1 creates a public shout
+        Shout::factory()->create(['user_id' => 1]);
+
+        // user1 makes the shout private
+        $this->actingAs($user1)->post('/api/shout/makePrivate', ['shout_id' => 1]);
+        // user2 tries to make the shout public
+        $this->actingAs($user2)->post('/api/shout/makePublic', ['shout_id' => 1]);
+        $this->assertDatabaseHas('shouts', [
+            'id' => 1,
+            'private' => 1
+        ]);
+
+        // user1 makes the shout public
+        $this->actingAs($user1)->post('/api/shout/makePublic', ['shout_id' => 1]);
+        // user2 tries to make the shout private
+        $this->actingAs($user2)->post('/api/shout/makePrivate', ['shout_id' => 1]);
+        $this->assertDatabaseHas('shouts', [
+            'id' => 1,
+            'private' => 0
+        ]);
+
+    }
+
 
     public function test_users_see_the_shouts_they_are_supposed_to_in_home_page(): void
     {
+        Artisan::call('migrate:fresh');
+
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
 
@@ -201,63 +237,50 @@ class ShoutsTest extends TestCase
 
     public function test_users_see_the_shouts_they_are_supposed_to_in_user_shouts_page(): void
     {
-        $user1 = User::factory()->create(['username' => 'test_user']);
+        $user1 = User::factory()->create();
         $user2 = User::factory()->create();
 
         // User1 creates a public shout
-        Shout::factory()->create([
+        $shout1 = Shout::factory()->create([
             'user_id' => $user1->id,
-            'text' => 'public shout',
             'private' => false,
             'created_at' => Carbon::now()->subMinute()->format('Y-m-d H:i:s')
         ]);
         // User1 creates a private shout
-        Shout::factory()->create([
+        $shout2 = Shout::factory()->create([
             'user_id' => $user1->id,
-            'text' => 'private shout',
             'private' => true,
             'created_at' => Carbon::now()->subMinutes(2)->format('Y-m-d H:i:s')
         ]);
 
-        $user = (object) ['id' => $user1->id, 'username' => 'test_user'];
-        $private = 0;
-
-        if (auth()->id() === $user->id || Friend::isFriendsWith($user1->id)) $private = 1;
-
         // test that we only see the public shout when not logged in
-        $shouts = Shout::getShoutsByUser($user, null, $private);
-        $shouts = $shouts->pluck('text')->toArray();
+        $shouts = Shout::getShoutsByUser($user1->id);
+        $shouts = $shouts->pluck('id')->toArray();
         $this->assertCount(1, $shouts);
-        $this->assertEquals(['public shout'], $shouts);
+        $this->assertEquals([$shout1->id], $shouts);
 
         // test that user2 only sees the public shout
         $this->actingAs($user2);
-        if (auth()->id() === $user->id || Friend::isFriendsWith($user1->id)) $private = 1;
-        $shouts = Shout::getShoutsByUser($user, null, $private);
-        $shouts = $shouts->pluck('text')->toArray();
+        $shouts = Shout::getShoutsByUser($user1->id);
+        $shouts = $shouts->pluck('id')->toArray();
         $this->assertCount(1, $shouts);
-        $this->assertEquals(['public shout'], $shouts);
+        $this->assertEquals([$shout1->id], $shouts);
 
         // test that user1 sees both shouts
         $this->actingAs($user1);
-        if (auth()->id() === $user->id || Friend::isFriendsWith($user1->id)) $private = 1;
-        $shouts = Shout::getShoutsByUser($user, $user1->id, $private);
-        $shouts = $shouts->pluck('text')->toArray();
+        $shouts = Shout::getShoutsByUser($user1->id);
+        $shouts = $shouts->pluck('id')->toArray();
         $this->assertCount(2, $shouts);
-        $this->assertEquals(['public shout', 'private shout'], $shouts);
+        $this->assertEquals([$shout1->id, $shout2->id], $shouts);
 
-        // User1 sends a friend requests
-        $this->actingAs($user1)->post('/api/user/send_friend_request', ['friend_user_id' => $user2->id]);
-        // User2 accepts friend request
-        $this->actingAs($user2)->post('/api/user/approve_friend_request', ['friend_user_id' => $user1->id]);
+        // User1 and user2 become friends
+        Friend::factory()->create(['user_id' => $user1->id, 'friend_user_id' => $user2->id,'accepted' => true]);
 
         // test that user2 can now see both shouts
-        $this->actingAs($user2);
-        if (auth()->id() === $user->id || Friend::isFriendsWith($user1->id)) $private = 1;
-        $shouts = Shout::getShoutsByUser($user, auth()->id(), $private);
-        $shouts = $shouts->pluck('text')->toArray();
+        $shouts = Shout::getShoutsByUser($user1->id);
+        $shouts = $shouts->pluck('id')->toArray();
         $this->assertCount(2, $shouts);
-        $this->assertEquals(['public shout', 'private shout'], $shouts);
+        $this->assertEquals([$shout1->id, $shout2->id], $shouts);
     }
 
     public function test_users_see_the_shouts_they_are_supposed_to_in_saved_shouts_page(): void

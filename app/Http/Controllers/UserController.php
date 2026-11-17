@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Save;
+use App\Models\Shout;
 use App\Models\UserPreference;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -51,6 +53,7 @@ class UserController extends Controller
             // see if they are blocked or friends
             $relationships = User::getUserRelationships($user_data['id']);
 
+
             // abort 404 if blocked
             if ($relationships->blocked) abort(404);
 
@@ -81,9 +84,6 @@ class UserController extends Controller
                 $user_data->show_followers === 1,
                 $user_data->show_following === 1
             );
-
-            // echo "<pre>";
-            // echo "</pre>";
 
         }
 
@@ -212,9 +212,9 @@ class UserController extends Controller
             return back()->withErrors(['authentication' => 'Incorrect email or password'])->withInput();
           }
 
-          session()->regenerate();
+        session()->regenerate();
 
-          return redirect('/');
+        return redirect('/');
     }
 
 
@@ -268,7 +268,50 @@ class UserController extends Controller
             return back()->withErrors(['password' => 'Incorrect password'])->withInput();
         }
 
-        User::destroy(auth()->user()->id);
+        // deleting the user will run a 'cascade on delete' on the database,
+        // deleting all their saved shouts and comments
+        // before we do this we need to decrement the saves_count and comments_count on all the affected shout rows
+        $saves = Save::where('user_id', auth()->id())->get('shout_id');
+
+        foreach ($saves as $save) {
+            Shout::whereKey($save->shout_id)
+                ->decrement('saves_count');
+        }
+
+
+        // get the number of comments that will be deleted for each shout
+        $comments = DB::select("
+            WITH RECURSIVE comment_tree AS (
+                SELECT id, shout_id
+                FROM comments
+                WHERE user_id = ?
+        
+                UNION
+        
+                SELECT c.id, c.shout_id
+                FROM comments c
+                INNER JOIN comment_tree ct ON c.comment_id = ct.id
+            )
+            SELECT shout_id, COUNT(DISTINCT id) AS deleted_count
+            FROM comment_tree
+            GROUP BY shout_id
+        ", [auth()->id()]);
+
+        // make an array with shout_id as the key and amount of comments to delete as the value
+        $commentCounts = collect($comments)
+            ->mapWithKeys(fn ($row) => [
+                $row->shout_id => (int) $row->deleted_count
+            ])
+            ->toArray();
+
+        // update the comments_count for the shouts before deleting the user:
+        foreach ($commentCounts as $shout_id => $deleted_comments_count) {
+            Shout::where('id', $shout_id)
+                ->decrement('comments_count', $deleted_comments_count);
+        }
+
+
+        User::destroy(auth()->id());
         auth()->logout();
 
         return redirect('/');

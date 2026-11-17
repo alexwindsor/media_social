@@ -51,6 +51,7 @@ router.post(base_url + 'reset-password', {
                     New Password:
                     <br>
                     <input
+                        dusk="password"
                         type="password"
                         v-model="form.new_password"
                         class="block w-full border-2 border-black rounded p-1 text-black"
@@ -67,6 +68,7 @@ router.post(base_url + 'reset-password', {
                     Confirm New Password:
                     <br>
                     <input
+                        dusk="password_confirmation"
                         type="password"
                         v-model="form.new_password_confirmation"
                         class="block w-full border-2 border-black rounded p-1 text-black"
@@ -80,6 +82,7 @@ router.post(base_url + 'reset-password', {
                 </div>
 
                 <button
+                    dusk="submit"
                     class="border-2 border-black rounded py-1 px-5 mt-2 text-black text-2xl"
                     type="submit"
                 >

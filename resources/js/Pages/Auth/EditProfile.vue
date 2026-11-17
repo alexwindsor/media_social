@@ -2,10 +2,13 @@
     import { Head, router, usePage } from '@inertiajs/vue3'
     import Layout from '@/Components/Layout.vue'
     import { computed, reactive, ref } from 'vue'
+    import { useRoute } from 'vue-router'
+
     import { base_url } from '@/base_url.js'
     import UserNavigation from '@/Components/UserNavigation.vue'
 
     const auth = usePage().props.auth
+    const route = useRoute()
 
     const props = defineProps({
         user: Object,
@@ -22,6 +25,7 @@
 
     const user = ref(props.user)
     const saved_profile_text = ref(props.saved_profile_text)
+    // const upload_errors = usePage().props.errors
 
     const show_email = computed(() => {
         if (user.value.show_email === 0) return 'no one'
@@ -44,7 +48,7 @@
 
 
     function updatePrivacySettings(preference, value) {
-        axios.put('update_user_preferences/' + 'user_preferences.' + preference, { 'value': value })
+        axios.put('update_user_preferences/user_preferences.' + preference, { 'value': value })
     }
 
 
@@ -56,6 +60,26 @@
         if (confirm('Are you sure you want to permanently delete your account?\n\nThis cannot be undone.')) {
             router.put(base_url + 'delete_account', { password: form.password })
         }
+    }
+
+    const just_registered = computed(() => 'just_registered' in route.query)
+    const profileImageUrl = ref('/storage/profile_images/' + auth.user.username + '.jpg')
+    const upload_errors = ref({})
+
+    const uploadProfilePicture = async (event) => {
+
+        const file = event.target.files[0]
+        const formData = new FormData()
+
+        formData.append('profile_picture', file)
+
+        await axios.post('/upload_profile_picture', formData).then(() => {
+            upload_errors.value = {}
+        }).catch((error) => {
+            upload_errors.value = error.response.data.errors
+        })
+
+        profileImageUrl.value = profileImageUrl.value + '?time=' + Date.now()
     }
 
 </script>
@@ -70,9 +94,46 @@
             page="edit_profile"
         />
 
+
+        <div
+            v-if="just_registered"
+            class="border border-black rounded p-3 bg-gray-300 mt-10 w-fit mx-auto"
+        >
+            Thanks for registering ! This is your profile settings page. Here you can upload a profile picture.
+            <br>
+            You can also adjust your privacy settings - take some time to see what options you have here.
+        </div>
+
         <div class="mx-auto mt-16 w-2/3">
 
             <div class="text-2xl">Profile:</div>
+
+            <div class="my-10 bg-gray-200 p-3 rounded">
+
+                Upload a profile image :
+
+                <br>
+
+                    <input
+                        type="file"
+                        accept="image/*"
+                        @change="uploadProfilePicture"
+                        name="profile_picture"
+                    />
+
+                    <div v-if="upload_errors?.profile_picture" class="text-red-500">
+                        {{ upload_errors.profile_picture[0] }}
+                    </div>
+
+                <img
+                    class="m-3"
+                    :src="profileImageUrl"
+                    @error="$event.target.src='/storage/profile_images/generic.jpg'"
+                >
+
+
+            </div>
+
 
             <div>
 

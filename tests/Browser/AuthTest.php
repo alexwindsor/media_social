@@ -3,8 +3,11 @@
 namespace Tests\Browser;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 
 use Illuminate\Support\Sleep;
 use Laravel\Dusk\Browser;
@@ -13,55 +16,37 @@ use Tests\DuskTestCase;
 class AuthTest extends DuskTestCase
 {
 
-    use DatabaseMigrations;
+    use DatabaseTruncation;
 
     public function test_register(): void
     {
 
+
         $this->browse(function (Browser $browser) {
 
-            $browser->visit('/')
-                ->assertSee('media: SOCIAL')
-                ->assertSee('Welcome STRANGER');
+            $browser->visit('/');
+
+            // Sleep::for(30)->minutes();
+
+
+            $browser->assertGuest();
 
             $browser->clickLink('Register');
-
-            Sleep::for(1)->seconds();
-            $browser->assertPathIs('/register');
-
-            $browser->typeSlowly('@username', 'alex_testing', 12);
-            $browser->typeSlowly('@email', 'alex_testing@example.com', 12);
-            $browser->typeSlowly('@password', 'wordpass', 12);
-            $browser->typeSlowly('@password_confirmation', 'wordpass', 12);
-
+            $browser->waitForLocation('/register');
+            $browser->type('@username', 'alex_testing');
+            $browser->type('@email', 'alex_testing@example.com');
+            $browser->type('@password', 'wordpass');
+            $browser->type('@password_confirmation', 'wordpass');
             $browser->press('Register');
 
-            Sleep::for(1)->seconds();
+            $browser->waitForLocation('/verify_email');
             $browser->assertSee('Welcome alex_testing');
-            $browser->assertPathIs('/verify_email');
-
-
-            // Sleep::for(5)->seconds();
+            $browser->assertAuthenticated();
 
             $user = User::where('username', 'alex_testing')->first();
+            $this->assertFalse($user->hasVerifiedEmail());
 
             // change this to properly test the email notification when email is working in the real world
-
-
-            // Notification::fake();
-            //
-            // $verificationUrl = null;
-            //
-            // Notification::assertSentTo(
-            //     $user,
-            //     VerifyEmail::class,
-            //     function ($notification) use (&$verificationUrl, $user) {
-            //         $mailMessage = $notification->toMail($user);
-            //         $verificationUrl = $mailMessage->actionUrl;
-            //         return true;
-            //     }
-            // );
-
             $verification_link = URL::temporarySignedRoute(
                 'verification.verify',
                 now()->addMinutes(60),
@@ -69,20 +54,12 @@ class AuthTest extends DuskTestCase
             );
 
             $browser->visit($verification_link);
-            Sleep::for(1)->seconds();
+            $browser->waitForLocation('/edit_profile');
+            $browser->assertQueryStringHas('just_registered');
 
-            $browser->assertPathIs('/');
+            $browser->assertAuthenticated();
 
-            $browser->clickLink('Logout');
-            Sleep::for(1)->seconds();
-            $browser->assertSee('Are you sure you want to log out ?');
-
-            $browser->assertPathIs('/logout');
-            $browser->press('LOGOUT');
-            Sleep::for(1)->seconds();
-
-            $browser->assertSee('Welcome STRANGER');
-            $browser->assertPathIs('/');
+            $browser->logout();
         });
 
     }
@@ -91,29 +68,86 @@ class AuthTest extends DuskTestCase
     public function test_login(): void
     {
 
-        $user = User::factory()->create(['username' => 'alex_testing', 'password' => 'wordpass']);
+        $user = User::factory()->create([
+                'username' => 'alex_testing',
+                'email' => 'alex_testing@example.com',
+                'password' => 'forgotten']
+        );
 
-        $this->browse(function (Browser $browser) {
+        $this->browse(function (Browser $browser) use ($user) {
 
+            // Sleep::for(30)->minutes();
+
+            $browser->assertGuest();
             $browser->visit('/login');
-            $browser->assertSee('media: SOCIAL');
-            $browser->assertSee('Welcome STRANGER');
 
-            $browser->typeSlowly('@username_email', 'alex_testing', 50);
-            $browser->typeSlowly('@password', 'wordpass', 50);
+            // test Forgot password - email a password reset link feature
+            $browser->type('@username_email', 'alex_testing@example.com');
 
-            $browser->press('submit');
+            $browser->click('@forgot_password_checkbox');
+            $browser->assertDisabled('@password');
 
-            Sleep::for(1)->seconds();
-            $browser->assertSee('Welcome alex_testing');
-            $browser->assertPathIs('/');
+            $browser->click('@submit');
 
+            $browser->waitForLocation('/login');
+
+            Sleep::for(2)->seconds();
+
+            DB::table('password_reset_tokens')
+                ->where('email', 'alex_testing@example.com')
+                ->delete();
+
+            // $browser->pause(30000);
+
+            $token = Password::broker()->createToken($user);
+            $browser->visit('/reset-password/'.$token.'?email='.urlencode($user->email));
+
+            // Sleep::for(30)->minutes();
+
+            $browser->type('@password', 'wordpass');
+            $browser->type('@password_confirmation', 'wordpass');
+
+            // Sleep::for(30)->minutes();
+
+            $browser->press('@submit');
+
+            // $browser->pause(30000);
+
+            $browser->waitForLocation('/login');
+            $browser->assertQueryStringHas('email', 'alex_testing@example.com');
+
+            $browser->type('@username_email', 'alex_testing@example.com');
+            $browser->type('@password', 'wordpass');
+            $browser->press('@submit');
+
+            $browser->waitForLocation('/');
+
+            $browser->assertAuthenticated();
 
         });
 
     }
 
 
+    public function test_logout(): void
+    {
+
+        User::factory()->create(['username' => 'alex_testing', 'password' => 'wordpass']);
+
+        $this->browse(function (Browser $browser) {
+
+            $browser->loginAs(1);
+
+            $browser->visit('/');
+            $browser->assertAuthenticated();
+            $browser->visit('/logout');
+            $browser->click('@logout_button');
+            $browser->waitForLocation('/');
+            $browser->assertGuest();
+
+        });
+
+    }
 
 
 }
